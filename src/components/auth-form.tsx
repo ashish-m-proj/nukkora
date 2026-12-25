@@ -15,6 +15,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
       {state.error && <p role="alert" className="text-danger">{state.error}</p>}
       {state.message && <p role="status">{state.message}</p>}
       <button className="button" disabled={pending}>{pending ? "Please wait…" : title}</button>
+      {mode === "login" && <Link className="underline" href="/forgot-password">Forgot password?</Link>}
       <Link className="underline" href={mode === "login" ? "/signup" : "/login"}>
         {mode === "login" ? "New here? Create an account" : "Have an account? Log in"}
       </Link>
