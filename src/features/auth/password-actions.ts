@@ -25,6 +25,7 @@ export async function updatePassword(_: State, form: FormData): Promise<State> {
   if (form.get("confirm") !== password.data) return { error: "The passwords do not match." };
   const { supabase } = await requireUser();
   const { error } = await supabase.auth.updateUser({ password: password.data });
+  if (error?.code === "insufficient_aal") return { error: "This account uses two-factor login. Open /admin, enter your code, then return to /reset-password." };
   if (error) return { error: error.message };
   await supabase.auth.signOut({ scope: "others" });
   redirect("/account");
