@@ -22,7 +22,7 @@ Cloudflare Workers through OpenNext.
 ## Check
     npx next typegen && npx tsc --noEmit && npm run lint && npm run build
 
-`supabase/tests/rls.sql` is a security test that rolls itself back.
+The files in `supabase/tests` are security tests that roll themselves back.
 
 ## Deploy
 Pushing to GitHub triggers a Cloudflare build. Set both `NEXT_PUBLIC_` variables as build variables.
@@ -33,6 +33,15 @@ Make an admin in the Supabase SQL editor:
 
     insert into public.admin_roles (user_id, role)
     select id, 'super_admin' from auth.users where email = 'you@example.com';
+
+## Shops
+Shopkeepers register at `/merchant/new`. Admins approve or reject at `/admin`.
+Approved shops can change only their phone number and photo.
+
+## Catalogue
+`products` is shared; `shop_products` holds each shop's price and unit.
+Shops can add missing products, which stay `unreviewed` until the team tidies them.
+Stock counting is optional per listing. All catalogue writes go through database functions.
 
 ## Launch a neighbourhood
     update public.localities set is_active = true where name = '<name>';
