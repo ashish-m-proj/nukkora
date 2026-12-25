@@ -4,7 +4,7 @@ import { reviewShop } from "@/features/shops/actions";
 export default async function Page() {
   const { supabase } = await requireAdmin();
   const { data, error } = await supabase.from("shops")
-    .select("id, name, category, address_line, photo_path, latitude, longitude, localities(name), shop_private(owner_phone)")
+    .select("id, name, category, address_line, latitude, longitude, localities(name), shop_private(owner_phone)")
     .eq("status", "pending").order("created_at").limit(50);
   if (error) throw error;
   return (
@@ -17,15 +17,10 @@ export default async function Page() {
           <p>{s.category} · {[s.localities].flat()[0]?.name} · {s.address_line}</p>
           <p>Phone: {[s.shop_private].flat()[0]?.owner_phone} · <a className="underline" target="_blank" rel="noreferrer"
             href={`https://www.google.com/maps?q=${s.latitude},${s.longitude}`}>View on map</a></p>
-          {s.photo_path ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={supabase.storage.from("shop-photos").getPublicUrl(s.photo_path).data.publicUrl}
-              alt={`Front of ${s.name}`} className="w-full max-w-sm rounded-lg" />
-          ) : <p>No photo yet.</p>}
           <form action={reviewShop} className="flex flex-wrap gap-2">
             <input type="hidden" name="shop" value={s.id} />
-            <input className="field" name="reason" required minLength={3} maxLength={200} aria-label="Reason for rejection" placeholder="Reason (needed to reject)" />
-            <button className="button" name="decision" value="approve" formNoValidate>Approve</button>
+            <input className="field" name="reason" maxLength={200} aria-label="Reason for rejection" placeholder="Reason (needed to reject)" />
+            <button className="button" name="decision" value="approve">Approve</button>
             <button className="button" name="decision" value="reject">Reject</button>
           </form>
         </section>
