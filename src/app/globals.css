@@ -1,0 +1,14 @@
+@import "tailwindcss";
+@theme {
+  --color-brand: #0f5c46;
+  --color-marigold: #f4a416;
+  --color-ink: #14241f;
+  --color-surface: #f7faf8;
+  --color-danger: #b42318;
+  --font-sans: "Manrope Variable", system-ui, sans-serif;
+}
+body { @apply bg-surface text-ink font-sans antialiased; }
+:focus-visible { outline: 3px solid var(--color-marigold); outline-offset: 2px; }
+@utility button { @apply rounded-lg bg-brand px-5 py-3 font-bold text-white disabled:opacity-60; }
+@utility field { @apply rounded-lg border border-ink/30 bg-white px-3 py-3 font-normal; }
+@utility label { @apply flex flex-col gap-1 font-semibold; }
