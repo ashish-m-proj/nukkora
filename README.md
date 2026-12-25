@@ -1,19 +1,42 @@
 # Nukkora
 
-Phase 1, slice 1: setup, foundation schema with RLS, email auth, protected routes.
+Hyperlocal commerce for independent neighbourhood shops, starting in Patna.
 
-## Run (Node 22+, Docker)
+## Stack
+Next.js (App Router), TypeScript, Tailwind CSS, Supabase (Auth, Postgres, PostGIS),
+Cloudflare Workers through OpenNext.
+
+## Layout
+- `src/app`: pages and route handlers
+- `src/features`: server actions and permission guards
+- `src/lib`: environment and Supabase clients
+- `supabase/migrations`: schema, row level security and seed data
+
+## Run (Node 22+, hosted Supabase project)
     npm install
-    npx supabase start
-    cp .env.example .env.local   # paste the publishable key from `npx supabase status`
+    cp .env.example .env.local    # project URL and publishable key
+    npx supabase link --project-ref <ref>
+    npx supabase db push --linked
     npm run dev
 
 ## Check
     npx next typegen && npx tsc --noEmit && npm run lint && npm run build
-    supabase/tests/rls.sql runs in one transaction and rolls back.
 
-## Make yourself admin (local SQL editor)
-    insert into public.admin_roles select id, 'super_admin' from auth.users where email = 'you@example.com';
+`supabase/tests/rls.sql` is a security test that rolls itself back.
 
-## Not done yet
-Google login, password reset, admin two-factor setup, seed data, Cloudflare deploy.
+## Deploy
+Pushing to GitHub triggers a Cloudflare build. Set both `NEXT_PUBLIC_` variables as build variables.
+
+## Auth
+Email and Google login, password reset, and authenticator-app two-factor for admins.
+Make an admin in the Supabase SQL editor:
+
+    insert into public.admin_roles (user_id, role)
+    select id, 'super_admin' from auth.users where email = 'you@example.com';
+
+## Launch a neighbourhood
+    update public.localities set is_active = true where name = '<name>';
+
+## Before real users
+- Turn email confirmation back on, with custom SMTP.
+- Add automated tests for auth and permissions.
