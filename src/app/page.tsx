@@ -1,36 +1,57 @@
 import Link from "next/link";
 import { z } from "zod";
 import { LocationPicker } from "@/features/discovery/location-picker";
+import { Results, type Match } from "@/features/discovery/results";
 import { createClient } from "@/lib/supabase/server";
 
 const search = z.object({
   lat: z.coerce.number().min(-90).max(90).optional(),
   lng: z.coerce.number().min(-180).max(180).optional(),
   area: z.uuid().optional(),
+  q: z.string().trim().max(60).catch("").default(""),
 });
 
 export default async function Home({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const parsed = search.safeParse(await searchParams);
-  const { lat, lng, area } = parsed.success ? parsed.data : {};
+  const { lat, lng, area, q = "" } = parsed.success ? parsed.data : {};
   const near = lat !== undefined && lng !== undefined;
+  const searching = q.length >= 2;
+  const place = near ? { p_lat: lat, p_lng: lng } : { p_locality: area };
   const supabase = await createClient();
-  const [shops, localities] = await Promise.all([
-    supabase.rpc("nearby_shops", near ? { p_lat: lat, p_lng: lng } : { p_locality: area }),
+  const [shops, localities, matches] = await Promise.all([
+    supabase.rpc("nearby_shops", place),
     supabase.from("localities").select("id, name").eq("is_active", true).order("name"),
+    searching ? supabase.rpc("search_listings", { p_query: q, ...place }) : null,
   ]);
   if (shops.error) throw shops.error;
   if (localities.error) throw localities.error;
-  const list = shops.data as {
+  if (matches?.error) throw matches.error;
+  const found = (matches?.data ?? []) as Match[];
+  const all = shops.data as {
     id: string; name: string; category: string; address_line: string;
     photo_path: string | null; locality: string; distance_m: number | null;
   }[];
+  const list = searching ? all.filter((s) => s.name.toLowerCase().includes(q.toLowerCase())) : all;
 
   return (
     <div className="space-y-6">
       <h1 className="text-4xl font-extrabold">Your neighbourhood shops, online.</h1>
-      <LocationPicker localities={localities.data} selected={area ?? ""} />
-      <h2 className="text-xl font-bold">{near ? "Shops within 5 km" : "Shops"}</h2>
-      {list.length === 0 && <p>{near ? "No shops near you yet. Try choosing a neighbourhood." : "No shops here yet. We are just getting started."}</p>}
+      <form action="/" role="search" className="flex max-w-2xl gap-3">
+        {near ? <><input type="hidden" name="lat" value={lat} /><input type="hidden" name="lng" value={lng} /></>
+          : area && <input type="hidden" name="area" value={area} />}
+        <input key={q} className="field min-w-0 flex-1" type="search" name="q" defaultValue={q} minLength={2} maxLength={60}
+          aria-label="Search products and shops" placeholder="Search atta, pens, tomatoes…" />
+        <button className="button">Search</button>
+      </form>
+      <LocationPicker localities={localities.data} selected={near ? "near" : area ?? ""} query={q} />
+      {searching && (
+        <>
+          <h2 className="text-xl font-bold">Products matching “{q}”{near && " within 5 km"}</h2>
+          {found.length === 0 ? <p>No products found. Try a shorter word or another neighbourhood.</p> : <Results matches={found} />}
+        </>
+      )}
+      {(!searching || list.length > 0) && <h2 className="text-xl font-bold">{searching ? "Matching shops" : near ? "Shops within 5 km" : "Shops"}</h2>}
+      {!searching && list.length === 0 && <p>{near ? "No shops near you yet. Try choosing a neighbourhood." : "No shops here yet. We are just getting started."}</p>}
       <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {list.map((s) => (
           <li key={s.id}>

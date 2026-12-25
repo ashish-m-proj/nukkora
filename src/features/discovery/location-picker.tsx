@@ -2,9 +2,17 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-export function LocationPicker({ localities, selected }: { localities: { id: string; name: string }[]; selected: string }) {
+type Props = { localities: { id: string; name: string }[]; selected: string; query: string };
+
+export function LocationPicker({ localities, selected, query }: Props) {
   const router = useRouter();
   const [note, setNote] = useState("");
+
+  // Changing the place keeps the current search.
+  function show(place: Record<string, string>) {
+    const params = new URLSearchParams(query ? { ...place, q: query } : place).toString();
+    router.push(params ? `/?${params}` : "/");
+  }
 
   function locate() {
     setNote("Finding your location…");
@@ -12,7 +20,7 @@ export function LocationPicker({ localities, selected }: { localities: { id: str
       ({ coords }) => {
         setNote("");
         // Three decimals is about 100 m: enough to sort shops without keeping an exact address.
-        router.push(`/?lat=${coords.latitude.toFixed(3)}&lng=${coords.longitude.toFixed(3)}`);
+        show({ lat: coords.latitude.toFixed(3), lng: coords.longitude.toFixed(3) });
       },
       () => setNote("Could not get your location. Choose a neighbourhood instead."),
       { timeout: 15000 },
@@ -24,7 +32,8 @@ export function LocationPicker({ localities, selected }: { localities: { id: str
       <div className="flex flex-wrap items-end gap-3">
         <button className="button" onClick={locate}>Use my location</button>
         <label className="label">Neighbourhood
-          <select className="field" value={selected} onChange={(e) => router.push(e.target.value ? `/?area=${e.target.value}` : "/")}>
+          <select className="field" value={selected} onChange={(e) => show(e.target.value ? { area: e.target.value } : {})}>
+            {selected === "near" && <option value="near" disabled>Near me</option>}
             <option value="">All neighbourhoods</option>
             {localities.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
           </select>
