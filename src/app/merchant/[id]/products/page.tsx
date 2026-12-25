@@ -1,0 +1,48 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { z } from "zod";
+import { requireUser } from "@/features/auth/guards";
+import { AddForm } from "@/features/catalogue/add-form";
+import { ListingRow } from "@/features/catalogue/listing-row";
+
+export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+  const id = z.uuid().safeParse((await params).id);
+  if (!id.success) notFound();
+  const { supabase, userId } = await requireUser();
+  const member = await supabase.from("shop_members").select("shops(name, category, status)")
+    .eq("shop_id", id.data).eq("user_id", userId).maybeSingle();
+  if (member.error) throw member.error;
+  const shop = [member.data?.shops].flat()[0];
+  if (!shop) notFound();
+  const [listings, categories, products] = await Promise.all([
+    supabase.from("shop_products").select("id, product_id, unit, unit_quantity, price, is_available, products(name)")
+      .eq("shop_id", id.data).is("removed_at", null),
+    supabase.from("categories").select("id, slug, name").order("name"),
+    supabase.from("products").select("name").or(`status.eq.approved,created_by_shop.eq.${id.data}`).order("name").limit(500),
+  ]);
+  if (listings.error) throw listings.error;
+  if (categories.error) throw categories.error;
+  if (products.error) throw products.error;
+  const rows = listings.data
+    .map((l) => ({ ...l, name: [l.products].flat()[0]?.name ?? "Product" }))
+    .sort((a, b) => a.name.localeCompare(b.name) || a.unit_quantity - b.unit_quantity);
+
+  return (
+    <div className="mx-auto max-w-md space-y-8">
+      <div className="space-y-2">
+        <Link className="underline" href={`/merchant/${id.data}`}>Back to {shop.name}</Link>
+        <h1 className="text-3xl font-extrabold">Products</h1>
+        {shop.status !== "approved" && <p>Customers will see these only after your shop is approved.</p>}
+      </div>
+      {shop.status === "suspended" ? <p>This shop is suspended, so products cannot be changed.</p> : (
+        <AddForm shop={id.data} categories={categories.data} names={[...new Set(products.data.map((p) => p.name))]}
+          category={categories.data.find((c) => c.slug === shop.category)?.id} />
+      )}
+      <section>
+        <h2 className="text-xl font-bold">Your list ({rows.length})</h2>
+        {rows.length === 0 && <p>No products yet. Add your first one with the form.</p>}
+        <ul>{rows.map((l) => <ListingRow key={l.id} shop={id.data} listing={l} />)}</ul>
+      </section>
+    </div>
+  );
+}

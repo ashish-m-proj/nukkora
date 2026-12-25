@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { requireUser } from "@/features/auth/guards";
@@ -27,6 +28,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   return (
     <div className="mx-auto max-w-md space-y-6">
       <h1 className="text-3xl font-extrabold">{s.name}</h1>
+      <Link className="button inline-block" href={`/merchant/${s.id}/products`}>Manage products</Link>
       {s.status === "rejected" && <p>Rejected: {s.rejection_reason}. Fix it and save to send it for review again.</p>}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {photo && <img src={photo} alt={`Front of ${s.name}`} className="w-full rounded-lg" />}
