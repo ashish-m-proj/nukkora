@@ -4,6 +4,7 @@ import { z } from "zod";
 import { requireUser } from "@/features/auth/guards";
 import { EditForm } from "@/features/shops/edit-form";
 import { PhotoForm } from "@/features/shops/photo-form";
+import { SettingsForm } from "@/features/ordering/settings-form";
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const id = z.uuid().safeParse((await params).id);
@@ -15,7 +16,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   if (member.error) throw member.error;
   if (!member.data) notFound();
   const [shop, contact, localities] = await Promise.all([
-    supabase.from("shops").select("id, name, category, locality_id, address_line, status, rejection_reason, photo_path")
+    supabase.from("shops").select("id, name, category, locality_id, address_line, status, rejection_reason, photo_path, accepting_orders, delivery_enabled, delivery_fee, min_delivery_order, delivery_radius_km")
       .eq("id", id.data).single(),
     supabase.from("shop_private").select("owner_phone").eq("shop_id", id.data).single(),
     supabase.from("localities").select("id, name").order("name"),
@@ -32,6 +33,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       {s.status === "rejected" && <p>Rejected: {s.rejection_reason}. Fix it and save to send it for review again.</p>}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {photo && <img src={photo} alt={`Front of ${s.name}`} className="w-full rounded-lg" />}
+      {s.status === "approved" && <SettingsForm shop={s} />}
       <PhotoForm shop={s.id} />
       <EditForm shop={s} phone={contact.data.owner_phone} locked={s.status !== "pending" && s.status !== "rejected"} localities={localities.data} />
     </div>
