@@ -1,6 +1,30 @@
 import { requireAdmin } from "@/features/auth/guards";
+import { reviewShop } from "@/features/shops/actions";
+
 export default async function Page() {
-  const { role } = await requireAdmin();
-  return (<div className="space-y-4"><h1 className="text-3xl font-extrabold">Admin</h1>
-    <p>Signed in as {role}, verified with two-factor login.</p></div>);
+  const { supabase } = await requireAdmin();
+  const { data, error } = await supabase.from("shops")
+    .select("id, name, category, address_line, latitude, longitude, localities(name), shop_private(owner_phone)")
+    .eq("status", "pending").order("created_at").limit(50);
+  if (error) throw error;
+  return (
+    <div className="space-y-6">
+      <h1 className="text-3xl font-extrabold">Shops waiting for review</h1>
+      {data.length === 0 && <p>Nothing to review.</p>}
+      {data.map((s) => (
+        <section key={s.id} className="space-y-2 border-b pb-4">
+          <h2 className="text-xl font-bold">{s.name}</h2>
+          <p>{s.category} · {[s.localities].flat()[0]?.name} · {s.address_line}</p>
+          <p>Phone: {[s.shop_private].flat()[0]?.owner_phone} · <a className="underline" target="_blank" rel="noreferrer"
+            href={`https://www.google.com/maps?q=${s.latitude},${s.longitude}`}>View on map</a></p>
+          <form action={reviewShop} className="flex flex-wrap gap-2">
+            <input type="hidden" name="shop" value={s.id} />
+            <input className="field" name="reason" maxLength={200} aria-label="Reason for rejection" placeholder="Reason (needed to reject)" />
+            <button className="button" name="decision" value="approve">Approve</button>
+            <button className="button" name="decision" value="reject">Reject</button>
+          </form>
+        </section>
+      ))}
+    </div>
+  );
 }
