@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { requireUser } from "@/features/auth/guards";
 import { AddForm } from "@/features/catalogue/add-form";
+import { ListingExtras } from "@/features/catalogue/listing-extras";
 import { ListingRow } from "@/features/catalogue/listing-row";
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
@@ -15,7 +16,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const shop = [member.data?.shops].flat()[0];
   if (!shop) notFound();
   const [listings, categories, products] = await Promise.all([
-    supabase.from("shop_products").select("id, product_id, unit, unit_quantity, price, is_available, products(name)")
+    supabase.from("shop_products").select("id, product_id, unit, unit_quantity, price, is_available, photo_path, products(name), listing_stock(quantity)")
       .eq("shop_id", id.data).is("removed_at", null),
     supabase.from("categories").select("id, slug, name").order("name"),
     supabase.from("products").select("name").or(`status.eq.approved,created_by_shop.eq.${id.data}`).order("name").limit(500),
@@ -24,7 +25,12 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   if (categories.error) throw categories.error;
   if (products.error) throw products.error;
   const rows = listings.data
-    .map((l) => ({ ...l, name: [l.products].flat()[0]?.name ?? "Product" }))
+    .map((l) => ({
+      ...l,
+      name: [l.products].flat()[0]?.name ?? "Product",
+      stock: [l.listing_stock].flat()[0]?.quantity ?? null,
+      photo: l.photo_path && supabase.storage.from("product-photos").getPublicUrl(l.photo_path).data.publicUrl,
+    }))
     .sort((a, b) => a.name.localeCompare(b.name) || a.unit_quantity - b.unit_quantity);
 
   return (
@@ -41,7 +47,11 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       <section>
         <h2 className="text-xl font-bold">Your list ({rows.length})</h2>
         {rows.length === 0 && <p>No products yet. Add your first one with the form.</p>}
-        <ul>{rows.map((l) => <ListingRow key={l.id} shop={id.data} listing={l} />)}</ul>
+        <ul>{rows.map((l) => (
+          <ListingRow key={l.id} shop={id.data} listing={l}>
+            {shop.status !== "suspended" && <ListingExtras shop={id.data} listing={l.id} photo={l.photo} stock={l.stock} />}
+          </ListingRow>
+        ))}</ul>
       </section>
     </div>
   );

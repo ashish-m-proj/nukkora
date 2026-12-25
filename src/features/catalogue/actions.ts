@@ -52,3 +52,48 @@ export async function changeListing(_: ListingState, form: FormData): Promise<Li
   revalidatePath(`/merchant/${i.shop}/products`);
   return { saved: true };
 }
+
+const stock = z.object({
+  shop: z.uuid(), listing: z.uuid(),
+  amount: z.coerce.number().min(0).max(100000).multipleOf(0.001),
+});
+
+export async function changeStock(_: ListingState, form: FormData): Promise<ListingState> {
+  const input = stock.safeParse(Object.fromEntries(form));
+  const intent = z.enum(["add", "take", "stop"]).safeParse(form.get("intent"));
+  if (!input.success || !intent.success) return { error: "Enter a number, with at most three decimals." };
+  const { supabase } = await requireUser();
+  const { shop, listing, amount } = input.data;
+  const { error } = await supabase.rpc("adjust_stock", {
+    p_listing: listing,
+    p_change: intent.data === "stop" ? null : intent.data === "add" ? amount : -amount,
+    p_reason: intent.data === "add" ? "restock" : "count",
+  });
+  if (error?.message.includes("bad_stock")) return { error: "You cannot take away more than you have." };
+  if (error) return { error: "Could not save. Please try again." };
+  revalidatePath(`/merchant/${shop}/products`);
+  return { saved: true };
+}
+
+export async function uploadListingPhoto(_: ListingState, form: FormData): Promise<ListingState> {
+  const input = z.object({ shop: z.uuid(), listing: z.uuid() }).safeParse(Object.fromEntries(form));
+  const photo = form.get("photo");
+  if (!input.success || !(photo instanceof File) || photo.type !== "image/jpeg" || photo.size > 819200) {
+    return { error: "Choose a photo and try again." };
+  }
+  const { supabase } = await requireUser();
+  const { shop, listing } = input.data;
+  const before = await supabase.from("shop_products").select("photo_path").eq("id", listing).single();
+  const path = `${shop}/${crypto.randomUUID()}.jpg`;
+  const bucket = supabase.storage.from("product-photos");
+  const upload = await bucket.upload(path, photo, { contentType: "image/jpeg" });
+  if (upload.error) return { error: "Could not upload the photo. Please try again." };
+  const { error } = await supabase.rpc("set_listing_photo", { p_listing: listing, p_path: path });
+  if (error) {
+    await bucket.remove([path]);
+    return { error: "Could not save the photo. Please try again." };
+  }
+  if (before.data?.photo_path) await bucket.remove([before.data.photo_path]);
+  revalidatePath(`/merchant/${shop}/products`);
+  return { saved: true };
+}

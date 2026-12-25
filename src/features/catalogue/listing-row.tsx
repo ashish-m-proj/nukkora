@@ -7,7 +7,7 @@ type Listing = {
   unit_quantity: number; price: number; is_available: boolean;
 };
 
-export function ListingRow({ shop, listing }: { shop: string; listing: Listing }) {
+export function ListingRow({ shop, listing, children }: { shop: string; listing: Listing; children?: React.ReactNode }) {
   const [state, action, pending] = useActionState<ListingState, FormData>(changeListing, {});
   const [, startTransition] = useTransition();
 
@@ -37,6 +37,7 @@ export function ListingRow({ shop, listing }: { shop: string; listing: Listing }
         {state.error && <p role="alert" className="text-danger">{state.error}</p>}
         {state.saved && <p role="status">Saved.</p>}
       </form>
+      {children}
     </li>
   );
 }
