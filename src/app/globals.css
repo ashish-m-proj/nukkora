@@ -1,12 +1,12 @@
 @import "tailwindcss";
 @theme {
-  --color-brand: #1f3d2b;
-  --color-leaf: #2f6b45;
+  --color-brand: #143524;
+  --color-leaf: #4f7559;
   --color-marigold: #e8a93b;
   --color-ink: #17231b;
-  --color-surface: #f7f2e8;
-  --color-paper: #fffcf6;
-  --color-cream: #f3e3b8;
+  --color-surface: #f8f6f0;
+  --color-paper: #fffefb;
+  --color-cream: #f2e6d0;
   --color-danger: #b42318;
   --font-sans: "Manrope Variable", system-ui, sans-serif;
   --font-serif: "Lora Variable", Georgia, serif;
@@ -16,7 +16,7 @@
   h1, h2 { @apply font-serif; }
 }
 :focus-visible { outline: 3px solid var(--color-marigold); outline-offset: 2px; }
-@utility button { @apply rounded-xl bg-brand px-5 py-3 font-bold text-white disabled:opacity-60; }
+@utility button { @apply rounded-lg bg-brand px-5 py-3 font-bold text-white disabled:opacity-60; }
 @utility field { @apply rounded-xl border border-ink/15 bg-paper px-4 py-3 font-normal; }
 @utility label { @apply flex flex-col gap-1 font-semibold; }
-@utility card { @apply rounded-2xl border border-ink/10 bg-paper shadow-sm; }
+@utility card { @apply rounded-xl border border-brand/15 bg-paper; }

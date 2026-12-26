@@ -12,11 +12,8 @@ const icons = {
 function Logo() {
   return (
     <Link href="/" className="flex items-center gap-2 font-serif text-2xl font-bold">
-      <svg viewBox="0 0 24 24" className="h-8 w-8" aria-hidden="true">
-        <path d="M4 8h16l-1 13H5z" fill="currentColor" />
-        <path d="M8 9V7a4 4 0 0 1 8 0v2" fill="none" stroke="currentColor" strokeWidth="2" />
-        <path d="m9 14 2 2 4-5" fill="none" stroke="#e8a93b" strokeWidth="2" />
-      </svg>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/logo.png" alt="" className="h-9 w-9 rounded-lg bg-white" />
       Nukkora
     </Link>
   );
@@ -45,13 +42,13 @@ export function Shell({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen md:pl-56">
       <aside className="fixed inset-y-0 left-0 hidden w-56 flex-col gap-8 bg-brand p-4 text-paper md:flex">
         <Logo />
-        <nav aria-label="Main" className="flex flex-col gap-1">{links("flex items-center gap-3 rounded-xl px-3 py-2.5 font-semibold", "bg-white/15")}</nav>
+        <nav aria-label="Main" className="flex flex-col gap-1">{links("flex items-center gap-3 rounded-xl px-3 py-2.5 font-semibold", "bg-white/12 ring-1 ring-white/10")}</nav>
         <p className="mt-auto font-serif italic text-cream">Shop local. Grow together.</p>
       </aside>
-      <header className="flex justify-center p-4 text-brand md:hidden"><Logo /></header>
-      <main className="mx-auto max-w-5xl px-4 pb-28 pt-2 md:px-8 md:py-10">{children}</main>
+      <header className="flex justify-center p-4 text-brand md:hidden border-b border-brand/10 bg-paper"><Logo /></header>
+      <main className="mx-auto max-w-6xl px-4 pb-28 pt-2 md:px-8 md:py-10">{children}</main>
       <nav aria-label="Main" className="fixed inset-x-0 bottom-0 grid grid-cols-5 border-t border-ink/10 bg-paper pb-[env(safe-area-inset-bottom)] md:hidden">
-        {links("flex flex-col items-center gap-1 py-2 text-xs font-semibold text-ink/60", "!text-brand")}
+        {links("flex flex-col items-center gap-1 py-2 text-xs font-semibold text-ink/60", "!text-brand border-t-2 border-brand")}
       </nav>
     </div>
   );

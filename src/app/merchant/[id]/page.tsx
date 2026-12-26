@@ -5,6 +5,7 @@ import { requireUser } from "@/features/auth/guards";
 import { EditForm } from "@/features/shops/edit-form";
 import { requestChange } from "@/features/extras/actions";
 import { PhotoForm } from "@/features/shops/photo-form";
+import { rupees } from "@/lib/money";
 import { HoursForm } from "@/features/ordering/hours-form";
 import { SettingsForm } from "@/features/ordering/settings-form";
 
@@ -27,12 +28,29 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   if (contact.error) throw contact.error;
   if (localities.error) throw localities.error;
   const s = shop.data;
+  // Midnight in India, whatever timezone the server runs in.
+  const today = new Date(`${new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" })}T00:00:00+05:30`).toISOString();
+  const [placed, active] = await Promise.all([
+    supabase.from("orders").select("total, status").eq("shop_id", s.id).gte("created_at", today),
+    supabase.from("orders").select("id", { count: "exact", head: true }).eq("shop_id", s.id)
+      .in("status", ["pending", "accepted", "preparing", "ready_for_pickup", "out_for_delivery", "delivered"]),
+  ]);
+  if (placed.error) throw placed.error;
+  if (active.error) throw active.error;
+  const sales = placed.data.filter((o) => o.status === "completed").reduce((sum, o) => sum + Number(o.total), 0);
   const photo = s.photo_path && supabase.storage.from("shop-photos").getPublicUrl(s.photo_path).data.publicUrl;
   return (
     <div className="mx-auto max-w-md space-y-6">
       <h1 className="text-3xl font-extrabold">{s.name}</h1>
-      <Link className="button inline-block" href={`/merchant/${s.id}/products`}>Manage products</Link>
-      <Link className="button ml-3 inline-block" href={`/merchant/${s.id}/orders`}>Orders</Link>
+      <dl className="card grid grid-cols-3 divide-x divide-brand/10 py-4">
+        {[["Completed sales today", rupees(sales)], ["Orders today", placed.data.length], ["Active orders", active.count ?? 0]].map(([name, value]) => (
+          <div key={name} className="px-3"><dt className="text-xs text-ink/70">{name}</dt><dd className="font-serif text-xl font-bold">{value}</dd></div>
+        ))}
+      </dl>
+      <nav aria-label="Quick actions" className="grid grid-cols-2 gap-3">
+        <Link className="card p-4 text-center font-semibold" href={`/merchant/${s.id}/products`}>Manage products</Link>
+        <Link className="card p-4 text-center font-semibold" href={`/merchant/${s.id}/orders`}>View orders</Link>
+      </nav>
       {s.status === "rejected" && <p>Rejected: {s.rejection_reason}. Fix it and save to send it for review again.</p>}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {photo && <img src={photo} alt={`Front of ${s.name}`} className="w-full rounded-lg" />}

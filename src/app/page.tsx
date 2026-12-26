@@ -41,10 +41,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
 
   return (
     <div className="space-y-6">
-      <section className="rounded-3xl bg-gradient-to-br from-brand to-leaf p-5 text-paper md:p-10">
-        <h1 className="max-w-md text-3xl font-bold md:text-4xl">Fresh from your neighbourhood market</h1>
-        <p className="mt-2 text-cream">Order from shops you know. Pick up or get it delivered.</p>
-        <a href="#shops" className="mt-5 hidden rounded-full sm:inline-block bg-cream px-5 py-2.5 font-bold text-brand">Explore shops</a>
+      <section className="rounded-xl border border-brand/10 bg-cream p-6 text-brand md:p-12">
+        <h1 className="max-w-md text-3xl font-bold md:text-4xl">Handpicked local staples and fresh harvests</h1>
+        <p className="mt-3">Order from shops you know. Pick up or get it delivered.</p>
+        <a href="#shops" className="mt-5 hidden rounded-full sm:inline-block bg-brand px-5 py-2.5 font-bold text-white">Explore shops</a>
       </section>
       <form action="/" role="search" className="flex max-w-2xl gap-3">
         {near ? <><input type="hidden" name="lat" value={lat} /><input type="hidden" name="lng" value={lng} /></>
@@ -55,10 +55,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
       </form>
       <LocationPicker localities={localities.data} selected={near ? "near" : area ?? ""} query={q} />
       {!searching && (
-        <nav aria-label="Shop type" className="flex flex-wrap gap-4">
+        <nav aria-label="Shop type" className="flex gap-6 overflow-x-auto border-b border-brand/15">
           {[undefined, "grocery", "fruits", "vegetables", "stationery"].map((c) => (
             <Link key={c ?? "all"} href={browse(c)} aria-current={type === c ? "page" : undefined}
-              className={`capitalize ${type === c ? "font-bold underline" : ""}`}>{c ?? "All"}</Link>
+              className={`shrink-0 border-b-2 pb-2 capitalize ${type === c ? "border-brand font-bold text-brand" : "border-transparent"}`}>{c ?? "All"}</Link>
           ))}
         </nav>
       )}
