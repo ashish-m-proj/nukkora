@@ -1,6 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { alertOtherParty } from "@/features/push/send";
 import { requireUser } from "@/features/auth/guards";
 
 export type StatusState = { error?: string };
@@ -16,6 +17,7 @@ export async function changeStatus(_: StatusState, form: FormData): Promise<Stat
   const { error } = await supabase.rpc("set_order_status", {
     p_order: input.data.order, p_status: input.data.status, p_reason: input.data.reason,
   });
+  if (!error) await alertOtherParty(supabase, input.data.order);
   revalidatePath("/orders", "layout");
   revalidatePath("/merchant", "layout");
   if (error?.message === "reason_needed") return { error: "Write a short reason for the customer." };

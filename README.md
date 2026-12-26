@@ -53,7 +53,8 @@ Stock counting is optional per listing. All catalogue writes go through database
 ## Ordering and operations
 Customers order from one shop at a time and pay it directly (cash or UPI).
 Totals and stock are handled by `place_order`; status changes by `set_order_status`.
-Shops have no alert when the orders page is closed. Admins watch `/admin` for waiting orders.
+Web push alerts need `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` as Worker secrets.
+Admins still watch `/admin` for waiting orders.
 
 ## Automated checks
 GitHub Actions type-checks, lints and builds the app, and runs every SQL test on a fresh
@@ -67,5 +68,5 @@ PostGIS database with stand-ins for Supabase (`supabase/ci`).
 - Publish a privacy policy and terms: the app stores names, phones, addresses and locations.
 
 ## Not built
-Alerts when the page is closed, the Android wrapper, online payments and refunds.
+The Android wrapper, online payments and refunds.
 

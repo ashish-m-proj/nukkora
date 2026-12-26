@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { EnableAlerts } from "@/features/push/enable";
 import { requireUser } from "@/features/auth/guards";
 import { orderTime, statusText } from "@/features/ordering/status";
 
@@ -13,6 +14,7 @@ export default async function Page() {
   return (
     <div className="mx-auto max-w-2xl space-y-4">
       <h1 className="text-3xl font-extrabold">Notifications</h1>
+      <EnableAlerts publicKey={process.env.VAPID_PUBLIC_KEY} />
       {data.length === 0 && <p>Nothing yet.</p>}
       <ul>{data.map((n) => {
         const order = [n.orders].flat()[0];

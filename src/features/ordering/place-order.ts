@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { alertOtherParty } from "@/features/push/send";
 import { requireUser } from "@/features/auth/guards";
 
 export type OrderState = { error?: string };
@@ -55,6 +56,7 @@ export async function placeOrder(_: OrderState, form: FormData): Promise<OrderSt
       await supabase.from("addresses").insert({ user_id: userId, line1: o.address, location: `SRID=4326;POINT(${o.lng} ${o.lat})` });
     }
   }
+  await alertOtherParty(supabase, data as string);
   revalidatePath("/cart");
   redirect(`/orders/${data}`);
 }

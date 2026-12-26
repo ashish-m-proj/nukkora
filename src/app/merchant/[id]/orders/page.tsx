@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
+import { EnableAlerts } from "@/features/push/enable";
 import { requireUser } from "@/features/auth/guards";
 import { Live } from "@/features/ordering/live";
 import { orderTime, statusText } from "@/features/ordering/status";
@@ -53,6 +54,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       <p>Last 30 days: {sales.data.length} completed order(s), {rupees(earned)}.</p>
       <p>Keep this page open to see new orders as they arrive.</p>
       <SoundAlert url={env.url} apiKey={env.key} shop={id.data} />
+      <EnableAlerts publicKey={process.env.VAPID_PUBLIC_KEY} />
       <h2 className="text-xl font-bold">To do ({open.data.length})</h2>
       {open.data.length === 0 && <p>No orders waiting.</p>}
       <ul>
