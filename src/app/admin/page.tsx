@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { rupees } from "@/lib/money";
 import { requireAdmin } from "@/features/auth/guards";
 import { reviewShop } from "@/features/shops/actions";
 
@@ -7,8 +9,13 @@ export default async function Page() {
     .select("id, name, category, address_line, photo_path, latitude, longitude, localities(name), shop_private(owner_phone)")
     .eq("status", "pending").order("created_at").limit(50);
   if (error) throw error;
+  const overview = await supabase.rpc("admin_overview");
+  if (overview.error) throw overview.error;
+  const n = overview.data as Record<string, number>;
   return (
     <div className="space-y-6">
+      <p>{n.approved_shops} live shops · {n.orders_today} orders today · {n.open_orders} unfinished · {rupees(n.completed_value_30_days)} in completed orders over 30 days</p>
+      {n.waiting_too_long > 0 && <p className="text-danger"><Link className="underline" href="/admin/orders">{n.waiting_too_long} order(s) waiting over 15 minutes. Call the shop.</Link></p>}
       <h1 className="text-3xl font-extrabold">Shops waiting for review</h1>
       {data.length === 0 && <p>Nothing to review.</p>}
       {data.map((s) => (
