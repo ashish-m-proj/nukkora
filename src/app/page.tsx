@@ -41,7 +41,11 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
 
   return (
     <div className="space-y-6">
-      <h1 className="text-4xl font-extrabold">Your neighbourhood shops, online.</h1>
+      <section className="rounded-3xl bg-gradient-to-br from-brand to-leaf p-5 text-paper md:p-10">
+        <h1 className="max-w-md text-3xl font-bold md:text-4xl">Fresh from your neighbourhood market</h1>
+        <p className="mt-2 text-cream">Order from shops you know. Pick up or get it delivered.</p>
+        <a href="#shops" className="mt-5 hidden rounded-full sm:inline-block bg-cream px-5 py-2.5 font-bold text-brand">Explore shops</a>
+      </section>
       <form action="/" role="search" className="flex max-w-2xl gap-3">
         {near ? <><input type="hidden" name="lat" value={lat} /><input type="hidden" name="lng" value={lng} /></>
           : area && <input type="hidden" name="area" value={area} />}
@@ -66,17 +70,17 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
       )}
       {(!searching || list.length > 0) && <h2 className="text-xl font-bold">{searching ? "Matching shops" : near ? "Shops within 5 km" : "Shops"}</h2>}
       {!searching && list.length === 0 && <p>{near ? "No shops near you yet. Try choosing a neighbourhood." : "No shops here yet. We are just getting started."}</p>}
-      <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      <ul id="shops" className="grid grid-cols-2 gap-4 lg:grid-cols-3">
         {list.map((s) => (
           <li key={s.id}>
-            <Link href={`/shop/${s.id}`} className="block space-y-1">
+            <Link href={`/shop/${s.id}`} className="card block h-full overflow-hidden">
               {s.photo_path ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={supabase.storage.from("shop-photos").getPublicUrl(s.photo_path).data.publicUrl}
-                  alt="" loading="lazy" className="aspect-video w-full rounded-lg object-cover" />
-              ) : <div className="aspect-video w-full rounded-lg bg-ink/10" />}
-              <h3 className="text-lg font-bold">{s.name}</h3>
-              <p className="capitalize">{s.category} · {s.locality}
+                  alt="" loading="lazy" className="aspect-video w-full object-cover" />
+              ) : <div className="grid aspect-video place-items-center bg-cream font-serif text-3xl font-bold text-brand">{s.name.charAt(0)}</div>}
+              <h3 className="px-3 pt-2 font-bold">{s.name}</h3>
+              <p className="px-3 pb-3 text-sm capitalize text-ink/70">{s.category} · {s.locality}
                 {s.distance_m !== null && ` · ${(s.distance_m / 1000).toFixed(1)} km`}</p>
             </Link>
           </li>

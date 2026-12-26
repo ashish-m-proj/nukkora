@@ -16,7 +16,11 @@ export default async function Page() {
   if (complaints.error) throw complaints.error;
   return (
     <div className="space-y-6">
-      <p>{n.approved_shops} live shops · {n.orders_today} orders today · {n.open_orders} unfinished · {rupees(n.completed_value_30_days)} in completed orders over 30 days</p>
+      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {[["Live shops", n.approved_shops], ["Orders today", n.orders_today], ["Unfinished orders", n.open_orders], ["Completed, 30 days", rupees(n.completed_value_30_days)]].map(([name, value]) => (
+          <div key={name} className="card p-4"><dt className="text-sm text-ink/70">{name}</dt><dd className="font-serif text-2xl font-bold">{value}</dd></div>
+        ))}
+      </dl>
       {n.waiting_too_long > 0 && <p className="text-danger"><Link className="underline" href="/admin/orders">{n.waiting_too_long} order(s) waiting over 15 minutes. Call the shop.</Link></p>}
       {!!complaints.count && <p className="text-danger"><Link className="underline" href="/admin/complaints">{complaints.count} open complaint(s)</Link></p>}
       <h1 className="text-3xl font-extrabold">Shops waiting for review</h1>

@@ -51,7 +51,11 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       <Live url={env.url} apiKey={env.key} filter={`shop_id=eq.${id.data}`} />
       <Link className="underline" href={`/merchant/${id.data}`}>Back to {shop.name}</Link>
       <h1 className="text-3xl font-extrabold">Orders</h1>
-      <p>Last 30 days: {sales.data.length} completed order(s), {rupees(earned)}.</p>
+      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {[["Sales, 30 days", rupees(earned)], ["Completed orders", sales.data.length], ["To do now", open.data.length]].map(([name, value]) => (
+          <div key={name} className="card p-4"><dt className="text-sm text-ink/70">{name}</dt><dd className="font-serif text-2xl font-bold">{value}</dd></div>
+        ))}
+      </dl>
       <p>Keep this page open to see new orders as they arrive.</p>
       <SoundAlert url={env.url} apiKey={env.key} shop={id.data} />
       <EnableAlerts publicKey={process.env.VAPID_PUBLIC_KEY} />
