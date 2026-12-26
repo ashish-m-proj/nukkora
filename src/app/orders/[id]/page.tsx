@@ -3,6 +3,9 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { requireUser } from "@/features/auth/guards";
 import { orderTime, statusText } from "@/features/ordering/status";
+import { Live } from "@/features/ordering/live";
+import { StatusForm } from "@/features/ordering/status-form";
+import { env } from "@/lib/env";
 import { rupees } from "@/lib/money";
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
@@ -10,7 +13,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   if (!id.success) notFound();
   const { supabase, userId } = await requireUser();
   const { data: order, error } = await supabase.from("orders")
-    .select("status, fulfilment, payment_method, subtotal, delivery_fee, total, address, created_at, shops(name, address_line), order_items(id, product_name, unit, unit_quantity, quantity, line_total)")
+    .select("status, status_reason, fulfilment, payment_method, subtotal, delivery_fee, total, address, created_at, shops(name, address_line), order_items(id, product_name, unit, unit_quantity, quantity, line_total)")
     .eq("id", id.data).eq("user_id", userId).maybeSingle();
   if (error) throw error;
   if (!order) notFound();
@@ -20,6 +23,8 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     <div className="mx-auto max-w-md space-y-4">
       <Link className="underline" href="/orders">All orders</Link>
       <h1 className="text-3xl font-extrabold">{statusText[order.status]}</h1>
+      <Live url={env.url} apiKey={env.key} filter={`id=eq.${id.data}`} />
+      {order.status_reason && <p>Reason: {order.status_reason}</p>}
       <p>{shop?.name} · {orderTime(order.created_at)}</p>
       <p>{order.fulfilment === "pickup" ? `Pick up from ${shop?.address_line}` : `Deliver to ${order.address}`}</p>
       <ul>
@@ -31,6 +36,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       </ul>
       <p>Items {rupees(order.subtotal)} · Delivery {rupees(order.delivery_fee)}</p>
       <p className="text-xl font-bold">Total {rupees(order.total)}, by {order.payment_method === "upi" ? "UPI" : "cash"}</p>
+      {order.status === "pending" && <StatusForm order={id.data} stop={{ status: "cancelled", label: "Cancel order", reason: false }} />}
     </div>
   );
 }
