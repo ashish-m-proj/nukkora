@@ -21,7 +21,7 @@ export function Results({ matches }: { matches: Match[] }) {
   }
 
   return (
-    <ul className="max-w-2xl space-y-6">
+    <ul className="mx-auto max-w-2xl space-y-6">
       {[...groups].map(([key, offers]) => (
         <li key={key}>
           <h3 className="text-lg font-bold">{offers[0].product} · {size(offers[0])}</h3>

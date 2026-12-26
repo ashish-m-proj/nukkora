@@ -7,15 +7,15 @@ export default async function Page() {
     .order("created_at", { ascending: false }).limit(100);
   if (error) throw error;
   return (
-    <div className="max-w-2xl space-y-4">
-      <h1 className="text-3xl font-extrabold">Latest reviews</h1>
+    <div className="mx-auto max-w-2xl space-y-4">
+      <h1 className="page-title">Latest reviews</h1>
       {data.length === 0 && <p>No reviews yet.</p>}
       {data.map((r) => (
-        <form key={r.id} action={removeReview} className="space-y-1 border-b pb-3">
+        <form key={r.id} action={removeReview} className="space-y-1 row">
           <input type="hidden" name="review" value={r.id} />
           <p className="font-bold">{[r.shops].flat()[0]?.name} · {r.rating} of 5</p>
           {r.comment && <p>{r.comment}</p>}
-          <button className="underline">Remove</button>
+          <button className="button-quiet">Remove</button>
         </form>
       ))}
     </div>

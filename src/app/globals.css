@@ -16,7 +16,12 @@
   h1, h2 { @apply font-serif; }
 }
 :focus-visible { outline: 3px solid var(--color-marigold); outline-offset: 2px; }
-@utility button { @apply rounded-lg bg-brand px-5 py-3 font-bold text-white disabled:opacity-60; }
+@utility form-cards { & > form { @apply rounded-xl border border-brand/10 bg-paper p-5; } }
+@utility button { @apply rounded-lg bg-brand px-5 py-3 font-bold text-white hover:bg-leaf disabled:opacity-60; }
 @utility field { @apply rounded-xl border border-ink/15 bg-paper px-4 py-3 font-normal; }
 @utility label { @apply flex flex-col gap-1 font-semibold; }
 @utility card { @apply rounded-xl border border-brand/15 bg-paper; }
+@utility page-title { @apply border-b border-brand/20 pb-3 text-3xl font-bold text-brand md:text-4xl; }
+@utility section-title { @apply text-2xl font-bold text-brand; }
+@utility row { @apply rounded-xl border border-brand/15 bg-paper p-4; }
+@utility button-quiet { @apply rounded-lg border border-brand/30 px-4 py-2 text-sm font-bold text-brand hover:bg-cream; }

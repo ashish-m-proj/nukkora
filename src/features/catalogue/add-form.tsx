@@ -23,7 +23,7 @@ export function AddForm({ shop, categories, category, names }: Props) {
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
-      <h2 className="text-xl font-bold">Add a product</h2>
+      <h2 className="section-title">Add a product</h2>
       <input type="hidden" name="shop" value={shop} />
       <label className="label">Product name
         <input className="field" name="name" list="product-names" minLength={2} maxLength={100} required autoComplete="off" />

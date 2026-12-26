@@ -9,12 +9,12 @@ export default async function Page() {
   if (error) throw error;
 
   return (
-    <div className="max-w-2xl space-y-4">
-      <h1 className="text-3xl font-extrabold">Shops</h1>
+    <div className="mx-auto max-w-2xl space-y-4">
+      <h1 className="page-title">Shops</h1>
       {data.length === 0 && <p>No approved shops yet.</p>}
       {data.map((s) => (
-        <section key={s.id} className="space-y-2 border-b pb-4">
-          <h2 className="text-xl font-bold">{s.name}</h2>
+        <section key={s.id} className="space-y-2 row">
+          <h2 className="section-title">{s.name}</h2>
           <p>{s.status === "suspended" ? "Suspended" : "Live"} · {[s.localities].flat()[0]?.name} · {s.address_line} · {[s.shop_private].flat()[0]?.owner_phone}</p>
           <form action={changeSuspension} className="flex flex-wrap items-center gap-3">
             <input type="hidden" name="shop" value={s.id} />

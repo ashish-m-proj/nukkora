@@ -29,22 +29,46 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const shop = [order.shops].flat()[0];
 
   return (
-    <div className="mx-auto max-w-md space-y-4">
-      <Link className="underline" href="/orders">All orders</Link>
-      <h1 className="text-3xl font-extrabold">{statusText[order.status]}</h1>
+    <div className="mx-auto max-w-4xl space-y-6">
+      <header className="rounded-2xl bg-brand p-6 text-paper">
+        <Link className="text-sm underline" href="/orders">All orders</Link>
+        <h1 className="mt-2 text-3xl font-bold">{statusText[order.status]}</h1>
+        <p className="text-cream">{shop?.name}, {orderTime(order.created_at)}</p>
+      </header>
+      {!["rejected", "cancelled", "refund_pending", "refunded"].includes(order.status) && (() => {
+        const delivery = order.fulfilment !== "pickup";
+        const steps = ["pending", "accepted", "preparing", delivery ? "out_for_delivery" : "ready_for_pickup", "completed"];
+        const at = order.status === "delivered" ? 3 : steps.indexOf(order.status);
+        const labels = ["Placed", "Accepted", "Preparing", delivery ? "On the way" : "Ready", "Completed"];
+        return (
+          <ol aria-label="Order progress" className="flex rounded-xl border border-brand/15 bg-paper px-2 py-5 text-center text-xs font-semibold">
+            {labels.map((label, n) => (
+              <li key={label} aria-current={n === at ? "step" : undefined} className="flex-1">
+                <div className={`h-1.5 ${n <= at ? "bg-leaf" : "bg-brand/15"}`} />
+                <span className={`mx-auto -mt-2.5 mb-1 grid h-6 w-6 place-items-center rounded-full font-bold ${n <= at ? "bg-brand text-white" : "bg-cream"}`}>{n < at ? "✓" : n + 1}</span>
+                {label}
+              </li>
+            ))}
+          </ol>
+        );
+      })()}
       <Live url={env.url} apiKey={env.key} filter={`id=eq.${id.data}`} />
       {order.status_reason && <p>Reason: {order.status_reason}</p>}
-      <p>{shop?.name} · {orderTime(order.created_at)}</p>
-      <p>{order.fulfilment === "pickup" ? `Pick up from ${shop?.address_line}` : `Deliver to ${order.address}`}</p>
-      <ul>
+      <div className="grid items-start gap-6 md:grid-cols-[3fr_2fr]">
+      <section className="rounded-xl bg-cream p-5">
+      <h2 className="section-title">Your items</h2>
+      <ul className="divide-y divide-brand/15 text-sm">
         {order.order_items.map((i) => (
-          <li key={i.id} className="flex justify-between gap-4 border-b py-2">
+          <li key={i.id} className="flex justify-between gap-4 py-3">
             <span>{i.quantity} × {i.product_name} ({i.unit_quantity} {i.unit})</span><span>{rupees(i.line_total)}</span>
           </li>
         ))}
       </ul>
-      <p>Items {rupees(order.subtotal)} · Delivery {rupees(order.delivery_fee)}</p>
-      <p className="text-xl font-bold">Total {rupees(order.total)}, by {order.payment_method === "upi" ? "UPI" : "cash"}</p>
+      <p className="flex justify-between border-t border-brand/20 pt-3 text-sm"><span>Delivery</span><span>{rupees(order.delivery_fee)}</span></p>
+      <p className="mt-1 flex justify-between text-xl font-bold"><span>Total, by {order.payment_method === "upi" ? "UPI" : "cash"}</span><span>{rupees(order.total)}</span></p>
+      </section>
+      <div className="space-y-4">
+      <p className="row"><strong className="block">{order.fulfilment === "pickup" ? "Pick up from" : "Deliver to"}</strong>{order.fulfilment === "pickup" ? shop?.address_line : order.address}</p>
       {order.status === "pending" && <StatusForm order={id.data} stop={{ status: "cancelled", label: "Cancel order", reason: false }} />}
       {review.data && <p>You rated this order {review.data.rating} of 5.</p>}
       {received && !review.data && (
@@ -66,6 +90,8 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         </div>
       ))}
       {!tickets.data.some((t) => t.status === "open") && tickets.data.length < 3 && <ComplaintForm order={id.data} />}
+      </div>
+      </div>
     </div>
   );
 }

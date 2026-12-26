@@ -4,8 +4,11 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { toggleSaved } from "@/features/social/actions";
 import { AddButton } from "@/features/cart/add-button";
+import { rupees } from "@/lib/money";
 
-export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+const clock = () => new Date().toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" });
+
+export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ q?: string | string[] }> }) {
   const id = z.uuid().safeParse((await params).id);
   if (!id.success) notFound();
   const supabase = await createClient();
@@ -35,45 +38,93 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     .sort((a, b) => a.name.localeCompare(b.name) || a.unit_quantity - b.unit_quantity);
   const url = (bucket: string, path: string) => supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl;
 
-  return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <Link className="underline" href="/">All shops</Link>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      {s.photo_path && <img src={url("shop-photos", s.photo_path)} alt={`Front of ${s.name}`} className="aspect-video w-full rounded-lg object-cover" />}
-      <div className="space-y-1">
-        <h1 className="text-3xl font-extrabold">{s.name}</h1>
-        <p className="capitalize">{s.category} · {s.address_line}</p>
-        <a className="underline" target="_blank" rel="noreferrer" href={`https://www.google.com/maps?q=${s.latitude},${s.longitude}`}>View on map</a>
-        {hours && <p>Hours: {hours.opens.slice(0, 5)} to {hours.closes.slice(0, 5)}</p>}
-        {reviews.data.length > 0 && <p>★ {average.toFixed(1)} from {reviews.count} review(s)</p>}
-        <form action={toggleSaved}>
-          <input type="hidden" name="shop" value={id.data} /><input type="hidden" name="saved" value={saved ? "yes" : "no"} />
-          <button className="underline">{saved ? "Remove from saved shops" : "Save this shop"}</button>
-        </form>
+  const asked = (await searchParams).q;
+  const q = typeof asked === "string" ? asked.trim().slice(0, 60) : "";
+  const shown = q ? rows.filter((l) => l.name.toLowerCase().includes(q.toLowerCase())) : rows;
+  const offers = q ? [] : rows.filter((l) => l.price < l.regular);
+  const basket = user.data ? (await supabase.from("cart_items").select("quantity").eq("user_id", user.data.claims.sub)).data : null;
+  const inCart = basket?.reduce((t, i) => t + i.quantity, 0) ?? 0;
+  const now = clock();
+  // Closing earlier than opening means the shop stays open past midnight.
+  const open = !hours ? null : hours.opens < hours.closes
+    ? now >= hours.opens.slice(0, 5) && now < hours.closes.slice(0, 5)
+    : now >= hours.opens.slice(0, 5) || now < hours.closes.slice(0, 5);
+
+  const product = (l: (typeof rows)[number]) => (
+    <li key={l.id} className="flex min-w-0 flex-col gap-2">
+      {l.photo_path ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={url("product-photos", l.photo_path)} alt="" loading="lazy" className="aspect-square w-full rounded-xl bg-paper object-cover" />
+      ) : <div className="grid aspect-square place-items-center rounded-xl bg-cream font-serif text-5xl text-brand">{l.name.charAt(0)}</div>}
+      <div className="flex-1">
+        <h3 className="font-bold leading-tight">{l.name}</h3>
+        <p className="text-sm text-ink/60">{l.unit_quantity} {l.unit}</p>
       </div>
-      <p>{!s.accepting_orders ? "This shop is not taking online orders right now."
-        : s.delivery_enabled ? `Pickup, or delivery within ${s.delivery_radius_km} km for ₹${s.delivery_fee}${s.min_delivery_order > 0 ? ` (minimum order ₹${s.min_delivery_order})` : ""}.`
-        : "Pickup only."}</p>
-      {rows.length === 0 && <p>This shop has not listed any products yet.</p>}
-      <ul>
-        {rows.map((l) => (
-          <li key={l.id} className="flex items-center gap-4 border-b py-3">
-            {l.photo_path ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={url("product-photos", l.photo_path)} alt="" loading="lazy" className="h-16 w-16 rounded-lg object-cover" />
-            ) : <div className="h-16 w-16 rounded-lg bg-ink/10" />}
-            <div className="flex-1"><p className="font-bold">{l.name}</p><p>{l.unit_quantity} {l.unit}</p></div>
-            <p className="font-bold">{l.price < l.regular && <s className="mr-2 font-normal">₹{l.regular}</s>}₹{Number(l.price).toLocaleString("en-IN", { maximumFractionDigits: 2 })}</p>
-            {s.accepting_orders && <AddButton listing={l.id} name={l.name} />}
-          </li>
-        ))}
-      </ul>
-      {reviews.data.some((r) => r.comment) && (
-        <section>
-          <h2 className="text-xl font-bold">What customers said</h2>
-          <ul>{reviews.data.filter((r) => r.comment).slice(0, 10).map((r, n) => <li key={n} className="border-b py-2">★ {r.rating} · {r.comment}</li>)}</ul>
-        </section>
-      )}
+      <p className="font-serif text-xl font-bold text-brand">{rupees(l.price)} {l.price < l.regular && <s className="font-sans text-sm font-normal text-ink/50">{rupees(l.regular)}</s>}</p>
+      {s.accepting_orders && <AddButton listing={l.id} name={l.name} />}
+    </li>
+  );
+  const grid = "mt-4 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3";
+
+  return (
+    <div className="space-y-8">
+      <Link className="inline-block text-sm font-semibold underline" href="/">All shops</Link>
+      <header className="grid overflow-hidden rounded-2xl bg-brand text-paper md:grid-cols-[3fr_2fr]">
+        {s.photo_path ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={url("shop-photos", s.photo_path)} alt={`Front of ${s.name}`} className="h-56 w-full object-cover md:h-full md:min-h-80" />
+        ) : <div aria-hidden="true" className="grid h-40 place-items-center bg-cream font-serif text-8xl font-bold text-brand md:h-full md:min-h-80">{s.name.charAt(0)}</div>}
+        <div className="flex flex-col justify-end gap-3 p-6 md:p-8">
+          <h1 className="text-4xl font-bold">{s.name}</h1>
+          <p className="text-cream"><span className="capitalize">{s.category}</span>, {s.address_line}</p>
+          <p className="text-sm">{reviews.data.length > 0 ? `${average.toFixed(1)} ★ from ${reviews.count} ${reviews.count === 1 ? "review" : "reviews"}` : "New on Nukkora"}</p>
+          <form action={toggleSaved}>
+            <input type="hidden" name="shop" value={id.data} /><input type="hidden" name="saved" value={saved ? "yes" : "no"} />
+            <button className="rounded-lg bg-cream px-5 py-2.5 font-bold text-brand">{saved ? "♥ Saved" : "♡ Save shop"}</button>
+          </form>
+        </div>
+      </header>
+
+      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_16rem]">
+        <aside className="rounded-xl bg-cream p-5 text-sm lg:sticky lg:top-20 lg:order-2">
+          <dl className="space-y-3">
+            {hours && <div><dt className="font-bold">{open ? "Within opening hours" : "Outside opening hours"}</dt><dd>{hours.opens.slice(0, 5)} to {hours.closes.slice(0, 5)}</dd></div>}
+            <div>
+              <dt className="font-bold">{!s.accepting_orders ? "Not taking online orders" : s.delivery_enabled ? "Delivery and pickup" : "Pickup only"}</dt>
+              {s.accepting_orders && s.delivery_enabled && <dd>{rupees(s.delivery_fee)} fee, within {s.delivery_radius_km} km{s.min_delivery_order > 0 && `, minimum ${rupees(s.min_delivery_order)}`}</dd>}
+            </div>
+          </dl>
+          <a className="mt-3 inline-block font-semibold underline" target="_blank" rel="noreferrer" href={`https://www.google.com/maps?q=${s.latitude},${s.longitude}`}>Get directions</a>
+          {inCart > 0 && <Link href="/cart" className="button mt-4 block text-center">View cart ({inCart})</Link>}
+        </aside>
+
+        <div className="min-w-0 space-y-10">
+          {offers.length > 0 && (
+            <section className="rounded-2xl border border-marigold p-4">
+              <h2 className="section-title">On offer</h2>
+              <ul className={grid}>{offers.map(product)}</ul>
+            </section>
+          )}
+          <section>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-brand/20 pb-3">
+              <h2 className="section-title">All products ({rows.length})</h2>
+              <form role="search" className="flex gap-2">
+                <input key={q} className="field w-44 !py-2 text-sm" type="search" name="q" defaultValue={q} maxLength={60} aria-label="Search this shop" placeholder="Search this shop" />
+                <button className="button-quiet">Search</button>
+              </form>
+            </div>
+            {rows.length === 0 && <p className="mt-4">This shop has not listed any products yet.</p>}
+            {rows.length > 0 && shown.length === 0 && <p className="mt-4">Nothing matches “{q}”. <Link className="underline" href={`/shop/${id.data}`}>Show all products</Link></p>}
+            <ul className={grid}>{shown.map(product)}</ul>
+          </section>
+          {reviews.data.some((r) => r.comment) && (
+            <section>
+              <h2 className="section-title">What customers said</h2>
+              <ul className="mt-3 grid gap-3 sm:grid-cols-2">{reviews.data.filter((r) => r.comment).slice(0, 10).map((r, n) => <li key={n} className="row"><p className="font-bold">{r.rating} ★</p><p>{r.comment}</p></li>)}</ul>
+            </section>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

@@ -7,11 +7,11 @@ export default async function Page() {
   if (error) throw error;
   return (
     <div className="mx-auto max-w-md space-y-4">
-      <h1 className="text-3xl font-extrabold">Saved addresses</h1>
+      <h1 className="page-title">Saved addresses</h1>
       {data.length === 0 && <p>None yet. You can save one during checkout.</p>}
       {data.map((a) => (
-        <form key={a.id} action={deleteAddress} className="flex justify-between gap-4 border-b py-3">
-          <input type="hidden" name="address" value={a.id} /><span>{a.line1}</span><button className="underline">Delete</button>
+        <form key={a.id} action={deleteAddress} className="flex justify-between gap-4 row">
+          <input type="hidden" name="address" value={a.id} /><span>{a.line1}</span><button className="button-quiet">Delete</button>
         </form>
       ))}
     </div>

@@ -9,7 +9,7 @@ export function MfaForm({ factorId }: { factorId?: string }) {
   const error = result.error ?? setup.error;
   return (
     <div className="mx-auto flex max-w-sm flex-col gap-4">
-      <h1 className="text-3xl font-extrabold">Two-factor login</h1>
+      <h1 className="page-title">Two-factor login</h1>
       {!id && (<form action={start} className="flex flex-col gap-4">
         <p>Admin access needs an authenticator app, such as Google Authenticator.</p>
         <button className="button" disabled={starting}>{starting ? "Please wait…" : "Set up"}</button>

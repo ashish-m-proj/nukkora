@@ -13,11 +13,11 @@ export default async function Page() {
   if (rates.error) throw rates.error;
   if (earned.error) throw earned.error;
   return (
-    <div className="max-w-2xl space-y-4">
-      <h1 className="text-3xl font-extrabold">Commissions</h1>
+    <div className="mx-auto max-w-2xl space-y-4">
+      <h1 className="page-title">Commissions</h1>
       <p>Recorded when an order is completed. Nukkora does not collect this money automatically. Totals cover up to 1,000 orders.</p>
       {shops.data.map((s) => (
-        <form key={s.id} action={setCommission} className="flex flex-wrap items-end gap-3 border-b pb-3">
+        <form key={s.id} action={setCommission} className="flex flex-wrap items-end gap-3 row">
           <input type="hidden" name="shop" value={s.id} />
           <p className="w-full"><span className="font-bold">{s.name}</span> · recorded {rupees(earned.data.filter((c) => c.shop_id === s.id).reduce((sum, c) => sum + Math.round(c.amount * 100), 0) / 100)}</p>
           <label className="label">Percent<input className="field" name="percent" type="number" min="0" max="30" step="0.01" required

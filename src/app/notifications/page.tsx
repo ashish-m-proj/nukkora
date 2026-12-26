@@ -13,7 +13,7 @@ export default async function Page() {
   await supabase.rpc("read_notifications");
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      <h1 className="text-3xl font-extrabold">Notifications</h1>
+      <h1 className="page-title">Notifications</h1>
       <EnableAlerts publicKey={process.env.VAPID_PUBLIC_KEY} />
       {data.length === 0 && <p>Nothing yet.</p>}
       <ul>{data.map((n) => {
@@ -21,7 +21,7 @@ export default async function Page() {
         const shop = [order?.shops].flat()[0]?.name;
         const what = n.for_shop ? (n.status === "pending" ? "New order" : "Customer cancelled an order") : statusText[n.status];
         return (
-          <li key={n.id} className="border-b py-3">
+          <li key={n.id} className="row">
             <Link href={n.for_shop ? `/merchant/${order?.shop_id}/orders` : `/orders/${n.order_id}`}>
               <span className={n.read_at ? "" : "font-bold"}>{!n.read_at && "New: "}{what} · {shop}</span><br />{orderTime(n.created_at)}
             </Link>

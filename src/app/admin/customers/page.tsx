@@ -20,19 +20,19 @@ export default async function Page() {
   const reasons = new Map(blocked.data.map((b) => [b.user_id, b.reason]));
 
   return (
-    <div className="max-w-2xl space-y-4">
-      <h1 className="text-3xl font-extrabold">Customers</h1>
+    <div className="mx-auto max-w-2xl space-y-4">
+      <h1 className="page-title">Customers</h1>
       <p>From the latest 500 orders.</p>
       {customers.size === 0 && <p>No orders yet.</p>}
       {[...customers].map(([id, c]) => (
-        <form key={id} action={changeBlock} className="space-y-2 border-b pb-3">
+        <form key={id} action={changeBlock} className="space-y-2 row">
           <input type="hidden" name="user" value={id} />
           <p><span className="font-bold">{c.name}</span> · {c.phone} · {c.total} orders, {c.cancelled} cancelled or rejected</p>
           {reasons.has(id)
-            ? <p>Blocked: {reasons.get(id)} <button className="underline">Unblock</button></p>
+            ? <p>Blocked: {reasons.get(id)} <button className="button-quiet">Unblock</button></p>
             : <div className="flex flex-wrap gap-3">
                 <input className="field min-w-0 flex-1" name="reason" minLength={3} maxLength={200} required aria-label="Reason" placeholder="Reason" />
-                <button className="underline">Block ordering</button>
+                <button className="button-quiet">Block ordering</button>
               </div>}
         </form>
       ))}

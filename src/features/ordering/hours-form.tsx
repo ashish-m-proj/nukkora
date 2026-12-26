@@ -6,7 +6,7 @@ type Hours = { opens: string; closes: string; days: number[] } | null;
 export function HoursForm({ shop, hours }: { shop: string; hours: Hours }) {
   return (
     <form action={saveHours} className="flex flex-col gap-3">
-      <h2 className="text-xl font-bold">Opening hours</h2>
+      <h2 className="section-title">Opening hours</h2>
       <p>{hours ? "Orders are accepted only during these hours." : "Not set yet, so orders are accepted at any time."}</p>
       <input type="hidden" name="shop" value={shop} />
       <div className="grid grid-cols-2 gap-3">

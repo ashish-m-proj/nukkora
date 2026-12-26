@@ -20,7 +20,7 @@ export function ListingRow({ shop, listing, children }: { shop: string; listing:
   }
 
   return (
-    <li className="border-b py-4">
+    <li className="card min-w-0 p-4">
       <form onSubmit={submit} className="space-y-2">
         <input type="hidden" name="shop" value={shop} />
         <input type="hidden" name="listing" value={listing.id} />
@@ -29,10 +29,10 @@ export function ListingRow({ shop, listing, children }: { shop: string; listing:
         <input type="hidden" name="quantity" value={listing.unit_quantity} />
         <p className="font-bold">{listing.name} · {listing.unit_quantity} {listing.unit}</p>
         <div className="flex flex-wrap items-end gap-3">
-          <label className="label">Price (₹)<input className="field" name="price" type="number" inputMode="decimal" min="0.01" max="100000" step="0.01" defaultValue={listing.price} required /></label>
+          <label className="label">Price (₹)<input className="field w-28" name="price" type="number" inputMode="decimal" min="0.01" max="100000" step="0.01" defaultValue={listing.price} required /></label>
           <label className="flex items-center gap-2 py-2"><input type="checkbox" name="available" defaultChecked={listing.is_available} />Available</label>
           <button className="button" name="intent" value="save" disabled={pending}>{pending ? "Saving…" : "Save"}</button>
-          <button className="underline" name="intent" value="remove" disabled={pending} formNoValidate>Remove</button>
+          <button className="button-quiet" name="intent" value="remove" disabled={pending} formNoValidate>Remove</button>
         </div>
         {state.error && <p role="alert" className="text-danger">{state.error}</p>}
         {state.saved && <p role="status">Saved.</p>}

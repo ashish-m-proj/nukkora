@@ -29,17 +29,17 @@ export function LocationPicker({ localities, selected, query }: Props) {
 
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap items-end gap-3">
-        <button className="button" onClick={locate}>Use my location</button>
-        <label className="label">Neighbourhood
-          <select className="field" value={selected} onChange={(e) => show(e.target.value ? { area: e.target.value } : {})}>
+      <div className="flex flex-wrap items-center gap-3 text-sm">
+        <button className="button !py-2" onClick={locate}>Use my location</button>
+        <label className="flex items-center gap-2 font-semibold">Neighbourhood
+          <select className="field !py-2" value={selected} onChange={(e) => show(e.target.value ? { area: e.target.value } : {})}>
             {selected === "near" && <option value="near" disabled>Near me</option>}
             <option value="">All neighbourhoods</option>
             {localities.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
           </select>
         </label>
       </div>
-      <p role="status">{note}</p>
+      <p role="status" className="text-sm empty:hidden">{note}</p>
     </div>
   );
 }

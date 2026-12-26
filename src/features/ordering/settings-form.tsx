@@ -20,7 +20,7 @@ export function SettingsForm({ shop }: Props) {
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
-      <h2 className="text-xl font-bold">Orders and delivery</h2>
+      <h2 className="section-title">Orders and delivery</h2>
       <input type="hidden" name="shop" value={shop.id} />
       <label className="flex items-center gap-2"><input type="checkbox" name="accepting" defaultChecked={shop.accepting_orders} />Take online orders (pickup is always offered)</label>
       <label className="flex items-center gap-2"><input type="checkbox" name="delivery" defaultChecked={shop.delivery_enabled} />We deliver ourselves</label>

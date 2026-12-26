@@ -35,31 +35,38 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     .sort((a, b) => a.name.localeCompare(b.name) || a.unit_quantity - b.unit_quantity);
 
   return (
-    <div className="mx-auto max-w-md space-y-8">
+    <div className="space-y-5">
       <div className="space-y-2">
         <Link className="underline" href={`/merchant/${id.data}`}>Back to {shop.name}</Link>
-        <h1 className="text-3xl font-extrabold">Products</h1>
+        <h1 className="page-title">Products</h1>
         {shop.status !== "approved" && <p>Customers will see these only after your shop is approved.</p>}
       </div>
+      <div className="grid items-start gap-4 lg:grid-cols-[1fr_2fr]">
+      <div className="card p-4">
       {shop.status === "suspended" ? <p>This shop is suspended, so products cannot be changed.</p> : (
         <AddForm shop={id.data} categories={categories.data} names={[...new Set(products.data.map((p) => p.name))]}
           category={categories.data.find((c) => c.slug === shop.category)?.id} />
       )}
-      <section>
-        <h2 className="text-xl font-bold">Your list ({rows.length})</h2>
+      </div>
+      <section className="space-y-3">
+        <h2 className="section-title">Your list ({rows.length})</h2>
         {rows.length === 0 && <p>No products yet. Add your first one with the form.</p>}
-        <ul>{rows.map((l) => (
+        <ul className="grid gap-3 xl:grid-cols-2">{rows.map((l) => (
           <ListingRow key={l.id} shop={id.data} listing={l}>
+            <details className="mt-3 border-t border-brand/10 pt-2 text-sm">
+            <summary className="cursor-pointer font-semibold">Sale, photo and stock</summary>
             <form action={setSale} className="mt-2 flex flex-wrap items-end gap-3">
               <input type="hidden" name="shop" value={id.data} /><input type="hidden" name="listing" value={l.id} />
               <label className="label">Sale price (₹)<input className="field w-28" name="price" type="number" min="0" step="0.01" required /></label>
               <label className="label">Days (0 ends it)<input className="field w-28" name="days" type="number" min="0" max="30" defaultValue="3" required /></label>
-              <button className="underline">Set sale</button>
+              <button className="button-quiet">Set sale</button>
             </form>
             {shop.status !== "suspended" && <ListingExtras shop={id.data} listing={l.id} photo={l.photo} stock={l.stock} />}
+            </details>
           </ListingRow>
         ))}</ul>
       </section>
+      </div>
     </div>
   );
 }

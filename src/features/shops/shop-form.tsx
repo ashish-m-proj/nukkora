@@ -28,7 +28,7 @@ export function ShopForm({ localities }: { localities: { id: string; name: strin
 
   return (
     <form onSubmit={submit} className="mx-auto flex max-w-md flex-col gap-4">
-      <h1 className="text-3xl font-extrabold">Register your shop</h1>
+      <h1 className="page-title">Register your shop</h1>
       <label className="label">Shop name<input className="field" name="name" minLength={2} maxLength={80} required /></label>
       <label className="label">Category<select className="field" name="category" required>
         <option value="grocery">Grocery</option><option value="fruits">Fruits</option>

@@ -15,8 +15,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
   if (error) throw error;
 
   return (
-    <div className="max-w-2xl space-y-4">
-      <h1 className="text-3xl font-extrabold">{all ? "Latest orders" : "Unfinished orders"}</h1>
+    <div className="mx-auto max-w-2xl space-y-4">
+      <h1 className="page-title">{all ? "Latest orders" : "Unfinished orders"}</h1>
       <Link className="underline" href={all ? "/admin/orders" : "/admin/orders?view=all"}>{all ? "Show unfinished only" : "Show all orders"}</Link>
       {data.length === 0 && <p>No orders here.</p>}
       <ul>
@@ -24,12 +24,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
           const shop = [o.shops].flat()[0];
           const phone = [shop?.shop_private].flat()[0]?.owner_phone;
           return (
-            <li key={o.id} className="space-y-1 border-b py-3">
+            <li key={o.id} className="space-y-1 row">
               <p className="font-bold">{shop?.name} · {statusText[o.status]} · {rupees(o.total)}</p>
               <p>{orderTime(o.created_at)}{o.status_reason && ` · ${o.status_reason}`}</p>
               <p>Shop: <a className="underline" href={`tel:${phone}`}>{phone}</a> · {o.customer_name}: <a className="underline" href={`tel:+91${o.phone}`}>{o.phone}</a></p>
               {o.status === "refund_pending" && <form action={refund}>
-                <input type="hidden" name="order" value={o.id} /><button className="underline" name="intent" value="paid">Money returned: mark refunded</button></form>}
+                <input type="hidden" name="order" value={o.id} /><button className="button-quiet" name="intent" value="paid">Money returned: mark refunded</button></form>}
               {["delivered", "completed", "cancelled"].includes(o.status) && <details><summary className="cursor-pointer underline">Record a refund</summary>
                 <form action={refund} className="mt-2 flex flex-wrap gap-3">
                   <input type="hidden" name="order" value={o.id} />

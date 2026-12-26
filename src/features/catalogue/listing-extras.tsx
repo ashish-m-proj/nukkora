@@ -58,7 +58,7 @@ export function ListingExtras({ shop, listing, photo, stock }: Props) {
           <button className="button" name="intent" value="add" disabled={saving}>Add</button>
           {stock !== null && <>
             <button className="button" name="intent" value="take" disabled={saving}>Take away</button>
-            <button className="underline" name="intent" value="stop" disabled={saving} formNoValidate>Stop counting</button>
+            <button className="button-quiet" name="intent" value="stop" disabled={saving} formNoValidate>Stop counting</button>
           </>}
         </form>
         {stockState.error && <p role="alert" className="text-danger">{stockState.error}</p>}

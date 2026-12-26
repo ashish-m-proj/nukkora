@@ -13,7 +13,7 @@ function Logo() {
   return (
     <Link href="/" className="flex items-center gap-2 font-serif text-2xl font-bold">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/logo.png" alt="" className="h-9 w-9 rounded-lg bg-white" />
+      <img src="/logo.png" alt="" className="h-10 w-10 rounded-lg bg-white p-1" />
       Nukkora
     </Link>
   );
@@ -23,13 +23,18 @@ function Logo() {
 export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const shop = path.match(/^\/merchant\/([0-9a-f-]{36})/)?.[1];
-  const items: [string, string, keyof typeof icons][] = shop
+  const admin = path.startsWith("/admin") && path !== "/admin/mfa";
+  const items: [string, string, keyof typeof icons][] = admin
+    ? [["/admin", "Dashboard", "home"], ["/admin/orders", "Orders", "orders"], ["/admin/shops", "Shops", "store"],
+       ["/admin/complaints", "Complaints", "bell"], ["/admin/products", "Products", "box"], ["/admin/customers", "Customers", "user"],
+       ["/admin/reviews", "Reviews", "heart"], ["/admin/commissions", "Revenue", "cart"], ["/admin/setup", "Setup", "box"], ["/admin/changes", "Changes", "orders"]]
+    : shop
     ? [[`/merchant/${shop}`, "My shop", "store"], [`/merchant/${shop}/orders`, "Orders", "orders"],
-       [`/merchant/${shop}/products`, "Products", "box"], ["/notifications", "Alerts", "bell"], ["/", "Home", "home"]]
+       [`/merchant/${shop}/products`, "Products", "box"], ["/notifications", "Alerts", "bell"], ["/", "Home", "home"], [`/merchant/${shop}/settings`, "Settings", "user"]]
     : [["/", "Home", "home"], ["/cart", "Cart", "cart"], ["/orders", "Orders", "orders"],
        ["/saved", "Saved", "heart"], ["/account", "Account", "user"]];
 
-  const links = (style: string, active: string) => items.map(([href, label, icon]) => (
+  const links = (style: string, active: string, list = items) => list.map(([href, label, icon]) => (
     <Link key={href} href={href} aria-current={path === href ? "page" : undefined} className={`${style} ${path === href ? active : ""}`}>
       <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d={icons[icon]} />
@@ -38,17 +43,28 @@ export function Shell({ children }: { children: React.ReactNode }) {
     </Link>
   ));
 
+  const panel = admin || !!shop;
   return (
-    <div className="min-h-screen md:pl-56">
-      <aside className="fixed inset-y-0 left-0 hidden w-56 flex-col gap-8 bg-brand p-4 text-paper md:flex">
+    <div className={`min-h-screen ${panel ? "md:pl-56" : ""}`}>
+      <aside className={`fixed inset-y-0 left-0 w-56 flex-col gap-6 overflow-y-auto bg-brand p-4 text-paper ${panel ? "hidden md:flex" : "hidden"}`}>
         <Logo />
         <nav aria-label="Main" className="flex flex-col gap-1">{links("flex items-center gap-3 rounded-xl px-3 py-2.5 font-semibold", "bg-white/12 ring-1 ring-white/10")}</nav>
         <p className="mt-auto font-serif italic text-cream">Shop local. Grow together.</p>
       </aside>
       <header className="flex justify-center p-4 text-brand md:hidden border-b border-brand/10 bg-paper"><Logo /></header>
+      <header className="sticky top-0 z-10 hidden items-center gap-4 border-b border-brand/10 bg-paper px-8 py-3 text-brand md:flex">
+        {panel ? (
+          <><strong className="font-serif text-lg">{admin ? "Nukkora Admin Control Centre" : "Nukkora Partner Workspace"}</strong>
+            <Link href="/" className="ml-auto text-sm underline">View marketplace</Link></>
+        ) : (
+          <><Logo />
+            <form action="/" role="search" className="ml-4 max-w-md flex-1"><input className="field w-full !py-2 text-sm" type="search" name="q" minLength={2} maxLength={60} aria-label="Search" placeholder="Search fresh groceries, vegetables, stationery…" /></form>
+            <nav aria-label="Main" className="ml-auto flex gap-5">{links("flex items-center gap-2 text-sm font-semibold", "underline underline-offset-8")}</nav></>
+        )}
+      </header>
       <main className="mx-auto max-w-6xl px-4 pb-28 pt-2 md:px-8 md:py-10">{children}</main>
       <nav aria-label="Main" className="fixed inset-x-0 bottom-0 grid grid-cols-5 border-t border-ink/10 bg-paper pb-[env(safe-area-inset-bottom)] md:hidden">
-        {links("flex flex-col items-center gap-1 py-2 text-xs font-semibold text-ink/60", "!text-brand border-t-2 border-brand")}
+        {links("flex flex-col items-center gap-1 py-2 text-xs font-semibold text-ink/60", "!text-brand border-t-2 border-brand", shop ? [...items.slice(0, 4), items[5]] : items.slice(0, 5))}
       </nav>
     </div>
   );

@@ -6,6 +6,8 @@ import { rupees } from "@/lib/money";
 type Address = { id: string; line1: string; latitude: number | null; longitude: number | null };
 type Props = { subtotal: number; delivery: boolean; fee: number; minimum: number; radius: number; addresses: Address[] };
 
+const heading = "mb-3 font-serif text-xl font-bold text-brand";
+
 export function CheckoutForm({ subtotal, delivery, fee, minimum, radius, addresses }: Props) {
   const [address, setAddress] = useState("");
   const [state, action, pending] = useActionState<OrderState, FormData>(placeOrder, {});
@@ -32,17 +34,21 @@ export function CheckoutForm({ subtotal, delivery, fee, minimum, radius, address
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
-      <fieldset className="space-y-2">
-        <legend className="font-semibold">How do you want it?</legend>
-        <label className="flex gap-2"><input type="radio" name="fulfilment" value="pickup" checked={!delivering} onChange={() => setFulfilment("pickup")} />Pick up from the shop</label>
-        {delivery && <label className="flex gap-2"><input type="radio" name="fulfilment" value="delivery" checked={delivering} disabled={belowMinimum} onChange={() => setFulfilment("delivery")} />
+    <form onSubmit={submit} className="space-y-8">
+      <fieldset className="grid gap-3 sm:grid-cols-2">
+        <legend className={heading}>1. How do you want it?</legend>
+        <label className="flex cursor-pointer gap-3 rounded-xl border border-brand/20 bg-paper p-4 font-semibold has-[:checked]:border-brand has-[:checked]:bg-cream has-[:checked]:ring-1 has-[:checked]:ring-brand"><input type="radio" name="fulfilment" value="pickup" checked={!delivering} onChange={() => setFulfilment("pickup")} />Pick up from the shop</label>
+        {delivery && <label className="flex cursor-pointer gap-3 rounded-xl border border-brand/20 bg-paper p-4 font-semibold has-[:checked]:border-brand has-[:checked]:bg-cream has-[:checked]:ring-1 has-[:checked]:ring-brand"><input type="radio" name="fulfilment" value="delivery" checked={delivering} disabled={belowMinimum} onChange={() => setFulfilment("delivery")} />
           Delivery, {rupees(fee)} (within {radius} km)</label>}
         {delivery && belowMinimum && <p>Delivery needs items worth at least {rupees(minimum)}.</p>}
       </fieldset>
-      <label className="label">Your name<input className="field" name="name" autoComplete="name" minLength={2} maxLength={80} required /></label>
+      <fieldset className="grid gap-4 sm:grid-cols-2">
+        <legend className={heading}>2. Your details</legend>
+        <label className="label">Your name<input className="field" name="name" autoComplete="name" minLength={2} maxLength={80} required /></label>
       <label className="label">Mobile number<input className="field" name="phone" type="tel" inputMode="numeric" autoComplete="tel-national" pattern="[6-9][0-9]{9}" title="10-digit mobile number" required /></label>
-      {delivering && <>
+      </fieldset>
+      {delivering && <fieldset className="space-y-3">
+        <legend className={heading}>3. Delivery address</legend>
         {addresses.length > 0 && <label className="label">Use a saved address<select className="field" defaultValue="" onChange={(e) => {
           const a = addresses.find((x) => x.id === e.target.value);
           setAddress(a?.line1 ?? "");
@@ -54,20 +60,25 @@ export function CheckoutForm({ subtotal, delivery, fee, minimum, radius, address
         </select></label>}
         <label className="label">Delivery address<textarea className="field" name="address" autoComplete="street-address" minLength={10} maxLength={300} required value={address} onChange={(e) => setAddress(e.target.value)} /></label>
         <label className="flex gap-2"><input type="checkbox" name="save" />Save this address</label>
-        <p>Press this while you are at the delivery address.</p>
-        <button type="button" className="underline self-start" onClick={locate}>Share my location</button>
+        <p className="text-sm text-ink/70">Press this while you are at the delivery address.</p>
+        <button type="button" className="button-quiet" onClick={locate}>Share my location</button>
         <p role="status">{note}</p>
         {place && <><input type="hidden" name="lat" value={place.lat} /><input type="hidden" name="lng" value={place.lng} /></>}
-      </>}
-      <label className="label">Pay the shop by<select className="field" name="payment">
-        <option value="cash">Cash</option><option value="upi">UPI</option>
-      </select></label>
+      </fieldset>}
+      <fieldset className="grid gap-3 sm:grid-cols-2">
+        <legend className={heading}>{delivering ? 4 : 3}. Pay the shop by</legend>
+        <label className="flex cursor-pointer gap-3 rounded-xl border border-brand/20 bg-paper p-4 font-semibold has-[:checked]:border-brand has-[:checked]:bg-cream has-[:checked]:ring-1 has-[:checked]:ring-brand"><input type="radio" name="payment" value="cash" defaultChecked />Cash</label>
+        <label className="flex cursor-pointer gap-3 rounded-xl border border-brand/20 bg-paper p-4 font-semibold has-[:checked]:border-brand has-[:checked]:bg-cream has-[:checked]:ring-1 has-[:checked]:ring-brand"><input type="radio" name="payment" value="upi" />UPI</label>
+      </fieldset>
       <label className="label">Note for the shop (optional)<input className="field" name="note" maxLength={300} /></label>
       <input type="hidden" name="total" value={total} />
-      <p className="text-xl font-bold">Total: {rupees(total)}</p>
-      <p>You pay when you {delivering ? "receive the order" : "collect it"}.</p>
-      {state.error && <p role="alert" className="text-danger">{state.error}</p>}
-      <button className="button" disabled={pending || (delivering && !place)}>{pending ? "Placing order…" : "Place order"}</button>
+      <div className="space-y-3 rounded-2xl bg-brand p-5 text-paper">
+      <p className="flex items-baseline justify-between gap-3"><span>Total{delivering && `, including ${rupees(fee)} delivery`}</span><strong className="font-serif text-3xl tabular-nums">{rupees(total)}</strong></p>
+      <p className="text-sm text-cream">You pay when you {delivering ? "receive the order" : "collect it"}.</p>
+      {state.error && <p role="alert" className="rounded-lg bg-paper p-3 text-danger">{state.error}</p>}
+      {delivering && !place && <p className="text-sm text-cream">Share your location to place a delivery order.</p>}
+      <button className="w-full rounded-lg bg-cream px-5 py-3 font-bold text-brand disabled:opacity-60" disabled={pending || (delivering && !place)}>{pending ? "Placing order…" : "Place order"}</button>
+      </div>
     </form>
   );
 }

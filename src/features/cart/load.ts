@@ -7,7 +7,7 @@ export async function loadCart() {
     supabase.from("carts").select("shops(id, name, accepting_orders, delivery_enabled, delivery_fee, min_delivery_order, delivery_radius_km)")
       .eq("user_id", userId).maybeSingle(),
     supabase.from("cart_items")
-      .select("shop_product_id, quantity, shop_products(unit, unit_quantity, price:price_now, is_available, in_stock, removed_at, products(name))")
+      .select("shop_product_id, quantity, shop_products(unit, unit_quantity, price:price_now, photo_path, is_available, in_stock, removed_at, products(name))")
       .eq("user_id", userId).order("shop_product_id"),
   ]);
   if (cart.error) throw cart.error;
@@ -16,7 +16,8 @@ export async function loadCart() {
   const rows = items.data.map((i) => {
     const listing = [i.shop_products].flat()[0];
     const available = !!shop?.accepting_orders && !!listing && listing.is_available && listing.in_stock && !listing.removed_at;
-    return { ...i, listing, available, name: [listing?.products].flat()[0]?.name ?? "Item" };
+    const photo = listing?.photo_path ? supabase.storage.from("product-photos").getPublicUrl(listing.photo_path).data.publicUrl : null;
+    return { ...i, listing, available, photo, name: [listing?.products].flat()[0]?.name ?? "Item" };
   });
   // Added up in paise to avoid rounding errors.
   const subtotal = rows.reduce((sum, r) => sum + (r.available ? Math.round(r.listing!.price * 100) * r.quantity : 0), 0) / 100;

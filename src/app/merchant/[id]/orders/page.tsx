@@ -10,6 +10,11 @@ import { SoundAlert } from "@/features/ordering/sound-alert";
 import { env } from "@/lib/env";
 import { rupees } from "@/lib/money";
 
+const stages = [
+  ["New", ["pending"]],
+  ["Preparing", ["accepted", "preparing"]],
+  ["Handover and payment", ["ready_for_pickup", "out_for_delivery", "delivered"]],
+] as const;
 const done = ["completed", "rejected", "cancelled", "refunded"];
 const columns = "id, status, status_reason, fulfilment, payment_method, total, customer_name, phone, address, latitude, longitude, note, created_at, order_items(id, product_name, unit, unit_quantity, quantity)";
 
@@ -47,45 +52,71 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const earned = sales.data.reduce((sum, o) => sum + Math.round(o.total * 100), 0) / 100;
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <div className="space-y-8">
       <Live url={env.url} apiKey={env.key} filter={`shop_id=eq.${id.data}`} />
-      <Link className="underline" href={`/merchant/${id.data}`}>Back to {shop.name}</Link>
-      <h1 className="text-3xl font-extrabold">Orders</h1>
-      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {[["Sales, 30 days", rupees(earned)], ["Completed orders", sales.data.length], ["To do now", open.data.length]].map(([name, value]) => (
-          <div key={name} className="card p-4"><dt className="text-sm text-ink/70">{name}</dt><dd className="font-serif text-2xl font-bold">{value}</dd></div>
-        ))}
-      </dl>
-      <p>Keep this page open to see new orders as they arrive.</p>
-      <SoundAlert url={env.url} apiKey={env.key} shop={id.data} />
-      <EnableAlerts publicKey={process.env.VAPID_PUBLIC_KEY} />
-      <h2 className="text-xl font-bold">To do ({open.data.length})</h2>
-      {open.data.length === 0 && <p>No orders waiting.</p>}
-      <ul>
-        {open.data.map((o) => (
-          <li key={o.id} className="space-y-2 border-b py-4">
-            <p className="font-bold">{statusText[o.status]} · {rupees(o.total)} by {o.payment_method === "upi" ? "UPI" : "cash"}</p>
-            <p>{orderTime(o.created_at)} · {o.customer_name} · <a className="underline" href={`tel:+91${o.phone}`}>{o.phone}</a></p>
-            <p>{o.fulfilment === "pickup" ? "Pickup" : `Deliver to ${o.address}`}
-              {o.latitude !== null && <> · <a className="underline" target="_blank" rel="noreferrer" href={`https://www.google.com/maps?q=${o.latitude},${o.longitude}`}>Map</a></>}</p>
-            <ul>{o.order_items.map((i) => <li key={i.id}>{i.quantity} × {i.product_name} ({i.unit_quantity} {i.unit})</li>)}</ul>
-            {o.note && <p>Note: {o.note}</p>}
-            <StatusForm order={o.id} next={nextStep(o.status, o.fulfilment)}
-              stop={o.status === "pending" ? { status: "rejected", label: "Reject order", reason: true }
-                : o.status === "delivered" ? undefined : { status: "cancelled", label: "Cancel order", reason: true }} />
-          </li>
-        ))}
-      </ul>
-      <h2 className="text-xl font-bold">Recent history</h2>
-      {past.data.length === 0 && <p>Finished orders will appear here.</p>}
-      <ul>
-        {past.data.map((o) => (
-          <li key={o.id} className="flex justify-between gap-4 border-b py-3">
-            <span>{orderTime(o.created_at)} · {o.customer_name} · {statusText[o.status]}{o.status_reason && ` (${o.status_reason})`}</span>
-            <span>{rupees(o.total)}</span>
-          </li>
-        ))}
-      </ul>
+      <header className="space-y-2">
+        <Link className="text-sm font-semibold underline" href={`/merchant/${id.data}`}>Back to {shop.name}</Link>
+        <h1 className="page-title">Orders</h1>
+        <p className="text-sm text-ink/70">{sales.data.length} completed in 30 days, {rupees(earned)} in sales. Keep this page open to see new orders.</p>
+        <div className="flex flex-wrap items-start gap-4">
+          <SoundAlert url={env.url} apiKey={env.key} shop={id.data} />
+          <EnableAlerts publicKey={process.env.VAPID_PUBLIC_KEY} />
+        </div>
+      </header>
+      <div className="grid items-start gap-5 lg:grid-cols-3">
+        {stages.map(([title, statuses]) => {
+          const list = open.data.filter((o) => (statuses as readonly string[]).includes(o.status));
+          return (
+            <section key={title} className="space-y-3">
+              <h2 className="flex items-baseline justify-between border-b-2 border-brand pb-2 text-xl font-bold text-brand">{title}<span className="text-3xl tabular-nums">{list.length}</span></h2>
+              {list.length === 0 && <p className="text-sm text-ink/60">No orders at this stage.</p>}
+              <ul className="space-y-3">
+                {list.map((o) => (
+                  <li key={o.id} className={`space-y-3 rounded-xl border p-4 ${o.status === "pending" ? "border-marigold bg-cream" : "border-brand/15 bg-paper"}`}>
+                    <div className="flex justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="truncate font-serif text-lg font-bold">{o.customer_name}</p>
+                        <p className="text-sm font-semibold">{o.fulfilment === "pickup" ? "Pickup" : "Delivery"}, {statusText[o.status]}</p>
+                        <p className="text-xs text-ink/60">{orderTime(o.created_at)}</p>
+                      </div>
+                      <p className="text-right"><strong className="block font-serif text-2xl text-brand">{rupees(o.total)}</strong><span className="text-xs">{o.payment_method === "upi" ? "UPI" : "Cash"}</span></p>
+                    </div>
+                    <ul className="divide-y divide-brand/10 border-y border-brand/15">
+                      {o.order_items.map((i) => <li key={i.id} className="flex gap-3 py-2"><strong>{i.quantity} ×</strong><span>{i.product_name} ({i.unit_quantity} {i.unit})</span></li>)}
+                    </ul>
+                    {o.note && <p className="rounded-lg bg-paper p-2 text-sm"><strong>Note:</strong> {o.note}</p>}
+                    {o.fulfilment !== "pickup" && <p className="text-sm">{o.address}{o.latitude !== null && <> <a className="font-semibold underline" target="_blank" rel="noreferrer" href={`https://www.google.com/maps?q=${o.latitude},${o.longitude}`}>Directions</a></>}</p>}
+                    <a className="button-quiet block text-center" href={`tel:+91${o.phone}`}>Call {o.phone}</a>
+                    <StatusForm order={o.id} next={nextStep(o.status, o.fulfilment)}
+                      stop={o.status === "pending" ? { status: "rejected", label: "Reject order", reason: true }
+                        : o.status === "delivered" ? undefined : { status: "cancelled", label: "Cancel order", reason: true }} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          );
+        })}
+      </div>
+      {open.data.some((o) => !stages.some(([, x]) => (x as readonly string[]).includes(o.status))) && (
+        <section>
+          <h2 className="section-title">Refunds pending</h2>
+          <ul className="mt-3 space-y-3">{open.data.filter((o) => o.status === "refund_pending").map((o) => (
+            <li key={o.id} className="row space-y-2"><p><strong>{o.customer_name}</strong>, {rupees(o.total)}, {o.phone}</p><StatusForm order={o.id} next={nextStep(o.status, o.fulfilment)} /></li>
+          ))}</ul>
+        </section>
+      )}
+      <section>
+        <h2 className="section-title">Recent history</h2>
+        {past.data.length === 0 && <p>Finished orders will appear here.</p>}
+        <ul className="mt-2 divide-y divide-brand/15 text-sm">
+          {past.data.map((o) => (
+            <li key={o.id} className="flex justify-between gap-4 py-3">
+              <span><strong className="block">{o.customer_name}</strong>{statusText[o.status]}{o.status_reason && ` (${o.status_reason})`}, {orderTime(o.created_at)}</span>
+              <strong>{rupees(o.total)}</strong>
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   );
 }

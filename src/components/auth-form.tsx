@@ -9,7 +9,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const title = mode === "login" ? "Log in" : "Create account";
   return (
     <div className="mx-auto flex max-w-sm flex-col gap-4">
-      <h1 className="text-3xl font-extrabold">{title}</h1>
+      <h1 className="page-title">{title}</h1>
       <form action={signInWithGoogle} className="flex flex-col">
         <button className="button">Continue with Google</button>
       </form>

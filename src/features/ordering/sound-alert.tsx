@@ -17,7 +17,7 @@ export function SoundAlert({ url, apiKey, shop }: { url: string; apiKey: string;
   }, [audio, url, apiKey, shop]);
 
   if (audio) return <p role="status">Sound alerts are on while this page is open.</p>;
-  return <button className="underline" onClick={() => { const context = new AudioContext(); beep(context); setAudio(context); }}>Turn on sound alerts</button>;
+  return <button className="button-quiet" onClick={() => { const context = new AudioContext(); beep(context); setAudio(context); }}>Turn on sound alerts</button>;
 }
 
 function beep(audio: AudioContext) {
