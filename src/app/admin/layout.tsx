@@ -8,6 +8,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         <Link href="/admin">Review</Link>
         <Link href="/admin/orders">Orders</Link>
         <Link href="/admin/shops">Shops</Link>
+        <Link href="/admin/complaints">Complaints</Link>
       </nav>
       {children}
     </div>

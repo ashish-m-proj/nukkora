@@ -6,6 +6,7 @@ import { orderTime, statusText } from "@/features/ordering/status";
 import { Live } from "@/features/ordering/live";
 import { StatusForm } from "@/features/ordering/status-form";
 import { env } from "@/lib/env";
+import { ComplaintForm } from "@/features/support/forms";
 import { rupees } from "@/lib/money";
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
@@ -17,6 +18,9 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     .eq("id", id.data).eq("user_id", userId).maybeSingle();
   if (error) throw error;
   if (!order) notFound();
+  const tickets = await supabase.from("support_tickets").select("id, message, reply, status")
+    .eq("order_id", id.data).eq("user_id", userId).order("created_at");
+  if (tickets.error) throw tickets.error;
   const shop = [order.shops].flat()[0];
 
   return (
@@ -37,6 +41,13 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       <p>Items {rupees(order.subtotal)} · Delivery {rupees(order.delivery_fee)}</p>
       <p className="text-xl font-bold">Total {rupees(order.total)}, by {order.payment_method === "upi" ? "UPI" : "cash"}</p>
       {order.status === "pending" && <StatusForm order={id.data} stop={{ status: "cancelled", label: "Cancel order", reason: false }} />}
+      {tickets.data.map((t) => (
+        <div key={t.id} className="border-t pt-3">
+          <p className="whitespace-pre-wrap"><span className="font-semibold">You reported:</span> {t.message}</p>
+          <p className="whitespace-pre-wrap">{t.status === "closed" ? `Nukkora replied: ${t.reply}` : "We are looking into it."}</p>
+        </div>
+      ))}
+      {!tickets.data.some((t) => t.status === "open") && tickets.data.length < 3 && <ComplaintForm order={id.data} />}
     </div>
   );
 }

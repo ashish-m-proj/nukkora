@@ -12,10 +12,13 @@ export default async function Page() {
   const overview = await supabase.rpc("admin_overview");
   if (overview.error) throw overview.error;
   const n = overview.data as Record<string, number>;
+  const complaints = await supabase.from("support_tickets").select("id", { count: "exact", head: true }).eq("status", "open");
+  if (complaints.error) throw complaints.error;
   return (
     <div className="space-y-6">
       <p>{n.approved_shops} live shops · {n.orders_today} orders today · {n.open_orders} unfinished · {rupees(n.completed_value_30_days)} in completed orders over 30 days</p>
       {n.waiting_too_long > 0 && <p className="text-danger"><Link className="underline" href="/admin/orders">{n.waiting_too_long} order(s) waiting over 15 minutes. Call the shop.</Link></p>}
+      {!!complaints.count && <p className="text-danger"><Link className="underline" href="/admin/complaints">{complaints.count} open complaint(s)</Link></p>}
       <h1 className="text-3xl font-extrabold">Shops waiting for review</h1>
       {data.length === 0 && <p>Nothing to review.</p>}
       {data.map((s) => (
