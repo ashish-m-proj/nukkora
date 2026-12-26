@@ -3,7 +3,8 @@ import { loadCart } from "@/features/cart/load";
 import { Quantity } from "@/features/cart/quantity";
 import { rupees } from "@/lib/money";
 
-export default async function Page() {
+export default async function Page({ searchParams }: { searchParams: Promise<{ skipped?: string }> }) {
+  const skipped = Number((await searchParams).skipped) || 0;
   const { shop, rows, subtotal } = await loadCart();
   if (rows.length === 0) {
     return <div className="space-y-3"><h1 className="text-3xl font-extrabold">Your cart is empty</h1>
@@ -13,6 +14,7 @@ export default async function Page() {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <h1 className="text-3xl font-extrabold">Your cart</h1>
+      {skipped > 0 && <p role="status">{skipped} item(s) from your old order are not available and were left out.</p>}
       {shop && <p>From <Link className="underline" href={`/shop/${shop.id}`}>{shop.name}</Link></p>}
       <ul>
         {rows.map((r) => (

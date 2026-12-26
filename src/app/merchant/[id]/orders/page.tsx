@@ -5,6 +5,7 @@ import { requireUser } from "@/features/auth/guards";
 import { Live } from "@/features/ordering/live";
 import { orderTime, statusText } from "@/features/ordering/status";
 import { StatusForm } from "@/features/ordering/status-form";
+import { SoundAlert } from "@/features/ordering/sound-alert";
 import { env } from "@/lib/env";
 import { rupees } from "@/lib/money";
 
@@ -37,13 +38,21 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   ]);
   if (open.error) throw open.error;
   if (past.error) throw past.error;
+  const since = new Date();
+  since.setDate(since.getDate() - 30);
+  const sales = await supabase.from("orders").select("total").eq("shop_id", id.data).eq("status", "completed")
+    .gte("created_at", since.toISOString()).limit(1000);
+  if (sales.error) throw sales.error;
+  const earned = sales.data.reduce((sum, o) => sum + Math.round(o.total * 100), 0) / 100;
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <Live url={env.url} apiKey={env.key} filter={`shop_id=eq.${id.data}`} />
       <Link className="underline" href={`/merchant/${id.data}`}>Back to {shop.name}</Link>
       <h1 className="text-3xl font-extrabold">Orders</h1>
+      <p>Last 30 days: {sales.data.length} completed order(s), {rupees(earned)}.</p>
       <p>Keep this page open to see new orders as they arrive.</p>
+      <SoundAlert url={env.url} apiKey={env.key} shop={id.data} />
       <h2 className="text-xl font-bold">To do ({open.data.length})</h2>
       {open.data.length === 0 && <p>No orders waiting.</p>}
       <ul>

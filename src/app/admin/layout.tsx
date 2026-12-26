@@ -11,6 +11,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         <Link href="/admin/complaints">Complaints</Link>
         <Link href="/admin/products">Products</Link>
         <Link href="/admin/customers">Customers</Link>
+        <Link href="/admin/reviews">Reviews</Link>
+        <Link href="/admin/commissions">Commissions</Link>
+        <Link href="/admin/setup">Setup</Link>
+        <Link href="/admin/changes">Changes</Link>
       </nav>
       {children}
     </div>

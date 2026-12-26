@@ -7,7 +7,7 @@ export async function loadCart() {
     supabase.from("carts").select("shops(id, name, accepting_orders, delivery_enabled, delivery_fee, min_delivery_order, delivery_radius_km)")
       .eq("user_id", userId).maybeSingle(),
     supabase.from("cart_items")
-      .select("shop_product_id, quantity, shop_products(unit, unit_quantity, price, is_available, in_stock, removed_at, products(name))")
+      .select("shop_product_id, quantity, shop_products(unit, unit_quantity, price:price_now, is_available, in_stock, removed_at, products(name))")
       .eq("user_id", userId).order("shop_product_id"),
   ]);
   if (cart.error) throw cart.error;

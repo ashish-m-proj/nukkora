@@ -3,9 +3,11 @@ import { useActionState, useState, useTransition, type FormEvent } from "react";
 import { placeOrder, type OrderState } from "@/features/ordering/place-order";
 import { rupees } from "@/lib/money";
 
-type Props = { subtotal: number; delivery: boolean; fee: number; minimum: number; radius: number };
+type Address = { id: string; line1: string; latitude: number | null; longitude: number | null };
+type Props = { subtotal: number; delivery: boolean; fee: number; minimum: number; radius: number; addresses: Address[] };
 
-export function CheckoutForm({ subtotal, delivery, fee, minimum, radius }: Props) {
+export function CheckoutForm({ subtotal, delivery, fee, minimum, radius, addresses }: Props) {
+  const [address, setAddress] = useState("");
   const [state, action, pending] = useActionState<OrderState, FormData>(placeOrder, {});
   const [, startTransition] = useTransition();
   const [fulfilment, setFulfilment] = useState("pickup");
@@ -41,7 +43,17 @@ export function CheckoutForm({ subtotal, delivery, fee, minimum, radius }: Props
       <label className="label">Your name<input className="field" name="name" autoComplete="name" minLength={2} maxLength={80} required /></label>
       <label className="label">Mobile number<input className="field" name="phone" type="tel" inputMode="numeric" autoComplete="tel-national" pattern="[6-9][0-9]{9}" title="10-digit mobile number" required /></label>
       {delivering && <>
-        <label className="label">Delivery address<textarea className="field" name="address" autoComplete="street-address" minLength={10} maxLength={300} required /></label>
+        {addresses.length > 0 && <label className="label">Use a saved address<select className="field" defaultValue="" onChange={(e) => {
+          const a = addresses.find((x) => x.id === e.target.value);
+          setAddress(a?.line1 ?? "");
+          setPlace(a && a.latitude !== null && a.longitude !== null ? { lat: a.latitude, lng: a.longitude } : undefined);
+          setNote("");
+        }}>
+          <option value="">New address</option>
+          {addresses.map((a) => <option key={a.id} value={a.id}>{a.line1}</option>)}
+        </select></label>}
+        <label className="label">Delivery address<textarea className="field" name="address" autoComplete="street-address" minLength={10} maxLength={300} required value={address} onChange={(e) => setAddress(e.target.value)} /></label>
+        <label className="flex gap-2"><input type="checkbox" name="save" />Save this address</label>
         <p>Press this while you are at the delivery address.</p>
         <button type="button" className="underline self-start" onClick={locate}>Share my location</button>
         <p role="status">{note}</p>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { requireUser } from "@/features/auth/guards";
 import { loadCart } from "@/features/cart/load";
 import { CheckoutForm } from "@/features/ordering/checkout-form";
 import { rupees } from "@/lib/money";
@@ -7,6 +8,9 @@ import { rupees } from "@/lib/money";
 export default async function Page() {
   const { shop, rows, subtotal } = await loadCart();
   if (!shop || rows.length === 0 || rows.some((r) => !r.available)) redirect("/cart");
+  const { supabase, userId } = await requireUser();
+  const addresses = await supabase.from("addresses").select("id, line1, latitude, longitude").eq("user_id", userId).order("created_at").limit(10);
+  if (addresses.error) throw addresses.error;
 
   return (
     <div className="mx-auto max-w-md space-y-6">
@@ -22,7 +26,7 @@ export default async function Page() {
         ))}
       </ul>
       <CheckoutForm subtotal={subtotal} delivery={shop.delivery_enabled} fee={shop.delivery_fee}
-        minimum={shop.min_delivery_order} radius={shop.delivery_radius_km} />
+        minimum={shop.min_delivery_order} radius={shop.delivery_radius_km} addresses={addresses.data} />
     </div>
   );
 }

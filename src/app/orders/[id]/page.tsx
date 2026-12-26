@@ -6,6 +6,8 @@ import { orderTime, statusText } from "@/features/ordering/status";
 import { Live } from "@/features/ordering/live";
 import { StatusForm } from "@/features/ordering/status-form";
 import { env } from "@/lib/env";
+import { addReview } from "@/features/social/actions";
+import { ReorderButton } from "@/features/social/reorder-button";
 import { ComplaintForm } from "@/features/support/forms";
 import { rupees } from "@/lib/money";
 
@@ -21,6 +23,9 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const tickets = await supabase.from("support_tickets").select("id, message, reply, status")
     .eq("order_id", id.data).eq("user_id", userId).order("created_at");
   if (tickets.error) throw tickets.error;
+  const review = await supabase.from("reviews").select("rating").eq("order_id", id.data).maybeSingle();
+  if (review.error) throw review.error;
+  const received = order.status === "delivered" || order.status === "completed";
   const shop = [order.shops].flat()[0];
 
   return (
@@ -41,6 +46,19 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       <p>Items {rupees(order.subtotal)} · Delivery {rupees(order.delivery_fee)}</p>
       <p className="text-xl font-bold">Total {rupees(order.total)}, by {order.payment_method === "upi" ? "UPI" : "cash"}</p>
       {order.status === "pending" && <StatusForm order={id.data} stop={{ status: "cancelled", label: "Cancel order", reason: false }} />}
+      {review.data && <p>You rated this order {review.data.rating} of 5.</p>}
+      {received && !review.data && (
+        <form action={addReview} className="flex flex-col gap-3">
+          <input type="hidden" name="order" value={id.data} />
+          <label className="label">Rate this shop<select className="field" name="rating" required defaultValue="">
+            <option value="" disabled>Choose</option>
+            {[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{n} of 5</option>)}
+          </select></label>
+          <label className="label">Comment (optional, shown publicly)<input className="field" name="comment" maxLength={500} /></label>
+          <button className="button">Send review</button>
+        </form>
+      )}
+      {(received || order.status === "cancelled" || order.status === "rejected") && <ReorderButton order={id.data} />}
       {tickets.data.map((t) => (
         <div key={t.id} className="border-t pt-3">
           <p className="whitespace-pre-wrap"><span className="font-semibold">You reported:</span> {t.message}</p>

@@ -3,7 +3,9 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { requireUser } from "@/features/auth/guards";
 import { EditForm } from "@/features/shops/edit-form";
+import { requestChange } from "@/features/extras/actions";
 import { PhotoForm } from "@/features/shops/photo-form";
+import { HoursForm } from "@/features/ordering/hours-form";
 import { SettingsForm } from "@/features/ordering/settings-form";
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
@@ -35,7 +37,21 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {photo && <img src={photo} alt={`Front of ${s.name}`} className="w-full rounded-lg" />}
       {s.status === "approved" && <SettingsForm shop={s} />}
+      <HoursForm shop={s.id} hours={(await supabase.from("shop_hours").select("opens, closes, days").eq("shop_id", s.id).maybeSingle()).data} />
       <PhotoForm shop={s.id} />
+      {s.status === "approved" && (
+        <details>
+          <summary className="cursor-pointer underline">Ask to change name, address or location</summary>
+          <form action={requestChange} className="mt-3 flex flex-col gap-3">
+            <input type="hidden" name="shop" value={s.id} />
+            <label className="label">Shop name<input className="field" name="name" defaultValue={s.name} minLength={2} maxLength={80} required /></label>
+            <label className="label">Address<input className="field" name="address" defaultValue={s.address_line} minLength={5} maxLength={200} required /></label>
+            <label className="label">New latitude (only if moved)<input className="field" name="lat" type="number" step="any" /></label>
+            <label className="label">New longitude<input className="field" name="lng" type="number" step="any" /></label>
+            <button className="button">Send for approval</button>
+          </form>
+        </details>
+      )}
       <EditForm shop={s} phone={contact.data.owner_phone} locked={s.status !== "pending" && s.status !== "rejected"} localities={localities.data} />
     </div>
   );

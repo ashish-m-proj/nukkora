@@ -36,3 +36,19 @@ export async function changeBlock(form: FormData) {
   if (error) throw error;
   revalidatePath("/admin/customers");
 }
+
+export async function saveLocality(form: FormData) {
+  const input = z.object({ name: z.string().trim().min(2).max(60), active: z.enum(["yes", "no"]) }).parse(Object.fromEntries(form));
+  const { supabase } = await requireAdmin();
+  const { error } = await supabase.rpc("set_locality", { p_name: input.name, p_active: input.active === "yes" });
+  if (error) throw error;
+  revalidatePath("/admin/setup");
+}
+
+export async function addCategory(form: FormData) {
+  const name = z.string().trim().min(2).max(40).parse(form.get("name"));
+  const { supabase } = await requireAdmin();
+  const { error } = await supabase.rpc("add_category", { p_name: name });
+  if (error) throw error;
+  revalidatePath("/admin/setup");
+}

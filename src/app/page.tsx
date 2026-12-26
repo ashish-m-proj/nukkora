@@ -8,12 +8,13 @@ const search = z.object({
   lat: z.coerce.number().min(-90).max(90).optional(),
   lng: z.coerce.number().min(-180).max(180).optional(),
   area: z.uuid().optional(),
+  type: z.enum(["grocery", "fruits", "vegetables", "stationery"]).optional().catch(undefined),
   q: z.string().trim().max(60).catch("").default(""),
 });
 
 export default async function Home({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const parsed = search.safeParse(await searchParams);
-  const { lat, lng, area, q = "" } = parsed.success ? parsed.data : {};
+  const { lat, lng, area, type, q = "" } = parsed.success ? parsed.data : {};
   const near = lat !== undefined && lng !== undefined;
   const searching = q.length >= 2;
   const place = near ? { p_lat: lat, p_lng: lng } : { p_locality: area };
@@ -31,7 +32,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
     id: string; name: string; category: string; address_line: string;
     photo_path: string | null; locality: string; distance_m: number | null;
   }[];
-  const list = searching ? all.filter((s) => s.name.toLowerCase().includes(q.toLowerCase())) : all;
+  const list = searching ? all.filter((s) => s.name.toLowerCase().includes(q.toLowerCase()))
+    : type ? all.filter((s) => s.category === type) : all;
+  const browse = (category?: string) => ({
+    pathname: "/",
+    query: { ...(near ? { lat, lng } : area ? { area } : {}), ...(category ? { type: category } : {}) },
+  });
 
   return (
     <div className="space-y-6">
@@ -44,6 +50,14 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
         <button className="button">Search</button>
       </form>
       <LocationPicker localities={localities.data} selected={near ? "near" : area ?? ""} query={q} />
+      {!searching && (
+        <nav aria-label="Shop type" className="flex flex-wrap gap-4">
+          {[undefined, "grocery", "fruits", "vegetables", "stationery"].map((c) => (
+            <Link key={c ?? "all"} href={browse(c)} aria-current={type === c ? "page" : undefined}
+              className={`capitalize ${type === c ? "font-bold underline" : ""}`}>{c ?? "All"}</Link>
+          ))}
+        </nav>
+      )}
       {searching && (
         <>
           <h2 className="text-xl font-bold">Products matching “{q}”{near && " within 5 km"}</h2>
