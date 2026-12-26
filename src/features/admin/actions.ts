@@ -14,3 +14,25 @@ export async function changeSuspension(form: FormData) {
   if (error && error.message !== "wrong_status") throw error;
   revalidatePath("/admin", "layout");
 }
+
+export async function cleanProduct(form: FormData) {
+  const input = z.object({ product: z.uuid(), name: z.string().trim().min(2).max(100), into: z.uuid().or(z.literal("")) })
+    .parse(Object.fromEntries(form));
+  const { supabase } = await requireAdmin();
+  const merge = form.get("intent") === "merge";
+  if (merge && !input.into) return;
+  const { error } = merge
+    ? await supabase.rpc("merge_product", { p_from: input.product, p_into: input.into })
+    : await supabase.rpc("approve_product", { p_product: input.product, p_name: input.name });
+  if (error && error.message !== "already_done") throw error;
+  revalidatePath("/admin", "layout");
+}
+
+export async function changeBlock(form: FormData) {
+  const input = z.object({ user: z.uuid(), reason: z.string().trim().min(3).max(200).optional() })
+    .parse(Object.fromEntries(form));
+  const { supabase } = await requireAdmin();
+  const { error } = await supabase.rpc("set_customer_block", { p_user: input.user, p_reason: input.reason ?? null });
+  if (error) throw error;
+  revalidatePath("/admin/customers");
+}

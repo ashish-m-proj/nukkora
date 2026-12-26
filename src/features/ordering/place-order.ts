@@ -19,6 +19,7 @@ const order = z.object({
 });
 
 const messages: Record<string, string> = {
+  blocked: "Your account cannot place orders. Contact Nukkora.",
   empty_cart: "Your cart is empty.",
   shop_closed: "This shop is not taking orders right now.",
   too_many_pending: "You already have 3 orders waiting for shops. Please wait for a reply.",
