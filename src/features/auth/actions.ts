@@ -1,4 +1,5 @@
 "use server";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
@@ -11,7 +12,9 @@ export async function authenticate(mode: "login" | "signup", _: State, form: For
   if (!input.success) return { error: "Enter a valid email and a password of at least 8 characters." };
   const supabase = await createClient();
   if (mode === "signup") {
-    const { data, error } = await supabase.auth.signUp(input.data);
+    // The confirmation link must come back through the callback, which signs the person in.
+    const origin = (await headers()).get("origin");
+    const { data, error } = await supabase.auth.signUp({ ...input.data, options: { emailRedirectTo: `${origin}/auth/callback` } });
     if (error) return { error: error.message };
     if (!data.session) return { message: "Check your email to confirm your account." };
   } else {
