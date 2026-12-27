@@ -1,5 +1,6 @@
 import { active } from "@/components/dash";
 import { rupees } from "@/lib/money";
+import { openNow } from "@/lib/hours";
 import Link from "next/link";
 import { z } from "zod";
 import { LocationPicker } from "@/features/discovery/location-picker";
@@ -45,7 +46,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
   const { data: auth } = await supabase.auth.getUser();
   const user = auth.user;
   const ids = all.map((s) => s.id);
-  const [profile, mine, saved, basket, picks, offers, reviews] = await Promise.all([
+  const [profile, mine, saved, basket, picks, offers, reviews, hours] = await Promise.all([
     user ? supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle() : null,
     user ? supabase.from("orders").select("id, status, total, shops(name)").eq("user_id", user.id).order("created_at", { ascending: false }).limit(10) : null,
     user ? supabase.from("favourites").select("shop_id, shops(name, status)").eq("user_id", user.id).limit(20) : null,
@@ -53,6 +54,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
     supabase.from("shop_products").select("id, shop_id, price, photo_path, products(name)").in("shop_id", ids).eq("is_available", true).eq("in_stock", true).is("removed_at", null).order("updated_at", { ascending: false }).limit(10),
     supabase.from("promotions").select("shop_product_id, sale_price, shop_products!inner(shop_id, price, photo_path, is_available, in_stock, removed_at, products(name))").in("shop_products.shop_id", ids).gt("ends_at", rightNow()).limit(50),
     supabase.from("reviews").select("shop_id, rating").limit(1000),
+    supabase.from("shop_hours").select("shop_id, opens, closes, days").in("shop_id", ids),
   ]);
   const live = mine?.data?.find((o) => active.includes(o.status));
   const again = mine?.data?.filter((o) => o.status === "completed").slice(0, 3) ?? [];
@@ -71,8 +73,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
   const url = (bucket: string, path: string) => supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl;
   const shopPhoto = (s: (typeof all)[number]) => s.photo_path ? url("shop-photos", s.photo_path)
     : s.category === "stationery" ? null : `/art/${s.category === "grocery" ? "grocery" : "vegetables"}.jpg`;
+  const closed = (id: string) => { const h = hours.data?.find((x) => x.shop_id === id); return !!h && !openNow(h); };
   const about = (s: (typeof all)[number]) => [s.locality, s.distance_m !== null ? `${(s.distance_m / 1000).toFixed(1)} km` : "",
-    average(s.id) ? `${average(s.id).toFixed(1)} ★` : "New"].filter(Boolean).join(", ");
+    average(s.id) ? `${average(s.id).toFixed(1)} ★` : "New", closed(s.id) ? "Closed now" : ""].filter(Boolean).join(", ");
   const real = (offers.data ?? []).map((o) => ({ ...o, l: [o.shop_products].flat()[0]! }))
     .filter((o) => o.l.is_available && o.l.in_stock && !o.l.removed_at && o.sale_price < o.l.price);
   const sale = new Map(real.map((o) => [o.shop_product_id, o.sale_price]));
@@ -133,10 +136,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
         ))}
       </nav>
 
+      {q.length === 1 && <p role="status">Type at least 2 letters to search.</p>}
+
       {searching ? (
         <section className="space-y-3">
           <h2 className={h2}>Products matching “{q}”{near && " within 5 km"}</h2>
-          {found.length === 0 ? <p>No products found. Try a shorter word or another neighbourhood.</p> : <Results matches={found} />}
+          {found.length === 0 ? <p>No products found for “{q}”. Try a shorter word or another neighbourhood, or <Link className="underline" href={browse()}>browse all shops</Link>.</p> : <Results matches={found} />}
         </section>
       ) : (
         <>

@@ -12,6 +12,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
         <h1 className="text-3xl font-bold text-brand">Your cart is empty</h1>
         <p>Add something from a neighbourhood shop to start an order.</p>
         <Link className="button inline-block" href="/">Find a shop</Link>
+        <p className="flex justify-center gap-4 text-sm font-semibold underline">
+          <Link href="/orders">Order again</Link><Link href="/saved">Saved shops</Link>
+        </p>
       </div>
     );
   }
@@ -55,6 +58,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
             <p className="text-sm">Delivery costs {rupees(shop.delivery_fee)}. Pickup is free.
               {subtotal < shop.min_delivery_order && ` Add ${rupees(Math.round((shop.min_delivery_order - subtotal) * 100) / 100)} more to get delivery.`}</p>
           ) : <p className="text-sm">This shop offers pickup only.</p>)}
+          <p className="text-sm text-ink/70">Pay the shop by cash or UPI when you get your order. You can cancel until the shop accepts it.</p>
           {ready ? <Link className="button hidden text-center lg:block" href="/checkout">Checkout</Link>
             : <p className="text-sm text-danger">Remove the unavailable items to check out.</p>}
         </aside>

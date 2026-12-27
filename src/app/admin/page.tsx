@@ -2,6 +2,8 @@ import Link from "next/link";
 import { rupees } from "@/lib/money";
 import { requireAdmin } from "@/features/auth/guards";
 import { reviewShop } from "@/features/shops/actions";
+import { WaitingAlert } from "@/features/admin/waiting-alert";
+import { env } from "@/lib/env";
 
 const ist = (d: string | number | Date) => new Date(d).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 const short = (key: string, o: Intl.DateTimeFormatOptions) => new Date(`${key}T00:00:00Z`).toLocaleDateString("en-IN", { ...o, timeZone: "UTC" });
@@ -96,6 +98,36 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
         </nav>
       </div>
 
+      <WaitingAlert url={env.url} apiKey={env.key} />
+      <section id="review" className="scroll-mt-20">
+        <h2 className={h2}>Shops waiting for review</h2>
+        {pending.data!.length === 0 && <p className="text-sm text-ink/70">Nothing to review.</p>}
+        {pending.data!.map((s) => (
+          <article key={s.id} className="flex flex-col gap-4 border-b border-brand/10 py-4 sm:flex-row">
+            {s.photo_path ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={supabase.storage.from("shop-photos").getPublicUrl(s.photo_path).data.publicUrl} alt={`Front of ${s.name}`} className="h-32 w-full rounded-lg object-cover sm:w-44" />
+            ) : <p className="flex h-32 w-full items-center justify-center rounded-lg bg-cream text-sm sm:w-44">No photo yet</p>}
+            <div className="min-w-0 flex-1 space-y-2 text-sm">
+              <h3 className="font-serif text-xl font-bold">{s.name}</h3>
+              <p><span className="capitalize">{s.category}</span>, {[s.localities].flat()[0]?.name}, {s.address_line}</p>
+              <p>Phone: {[s.shop_private].flat()[0]?.owner_phone}. <a className="underline" target="_blank" rel="noreferrer" href={`https://www.google.com/maps?q=${s.latitude},${s.longitude}`}>Check address</a></p>
+              <form action={reviewShop} className="flex flex-wrap items-center gap-3">
+                <input type="hidden" name="shop" value={s.id} /><input type="hidden" name="decision" value="approve" />
+                <label className="flex items-center gap-2"><input type="checkbox" name="visited" required />I phoned the owner, visited, and checked the map pin</label>
+                <button className="button !py-2" disabled={!s.photo_path}>Approve</button>
+                {!s.photo_path && <span className="text-danger">Needs a shopfront photo first.</span>}
+              </form>
+              <form action={reviewShop} className="flex flex-wrap gap-2">
+                <input type="hidden" name="shop" value={s.id} /><input type="hidden" name="decision" value="reject" />
+                <input className="field min-w-0 flex-1 !py-2" name="reason" required minLength={3} maxLength={200} aria-label="Reason for rejection" placeholder="Reason for rejection" />
+                <button className="rounded-lg border border-danger px-4 py-2 font-bold text-danger">Reject</button>
+              </form>
+            </div>
+          </article>
+        ))}
+      </section>
+
       <div className="grid overflow-hidden rounded-2xl border border-brand/15 bg-paper lg:grid-cols-[minmax(0,1fr)_17rem]">
         <section className="min-w-0 bg-brand p-6 text-paper">
           <h2 className="font-sans text-sm text-cream">Gross merchandise value {ranges[range][2]}</h2>
@@ -173,29 +205,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
       </section>
       {(orders.count ?? 0) > all.length && <p className="text-sm text-danger">Charts and rankings use only the latest {all.length} of {orders.count} orders in this period.</p>}
 
-      <section id="review" className="scroll-mt-20">
-        <h2 className={h2}>Shops waiting for review</h2>
-        {pending.data!.length === 0 && <p className="text-sm text-ink/70">Nothing to review.</p>}
-        {pending.data!.map((s) => (
-          <article key={s.id} className="flex flex-col gap-4 border-b border-brand/10 py-4 sm:flex-row">
-            {s.photo_path ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={supabase.storage.from("shop-photos").getPublicUrl(s.photo_path).data.publicUrl} alt={`Front of ${s.name}`} className="h-32 w-full rounded-lg object-cover sm:w-44" />
-            ) : <p className="flex h-32 w-full items-center justify-center rounded-lg bg-cream text-sm sm:w-44">No photo yet</p>}
-            <div className="min-w-0 flex-1 space-y-2 text-sm">
-              <h3 className="font-serif text-xl font-bold">{s.name}</h3>
-              <p><span className="capitalize">{s.category}</span>, {[s.localities].flat()[0]?.name}, {s.address_line}</p>
-              <p>Phone: {[s.shop_private].flat()[0]?.owner_phone}. <a className="underline" target="_blank" rel="noreferrer" href={`https://www.google.com/maps?q=${s.latitude},${s.longitude}`}>Check address</a></p>
-              <form action={reviewShop} className="flex flex-wrap gap-2">
-                <input type="hidden" name="shop" value={s.id} />
-                <input className="field min-w-0 flex-1 !py-2" name="reason" required minLength={3} maxLength={200} aria-label="Reason for rejection" placeholder="Reason (needed to reject)" />
-                <button className="button !py-2" name="decision" value="approve" formNoValidate>Approve</button>
-                <button className="rounded-lg border border-danger px-4 py-2 font-bold text-danger" name="decision" value="reject">Reject</button>
-              </form>
-            </div>
-          </article>
-        ))}
-      </section>
     </div>
   );
 }

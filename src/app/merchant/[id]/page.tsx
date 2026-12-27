@@ -6,6 +6,7 @@ import { inr, Stats } from "@/components/ui";
 import { requireUser } from "@/features/auth/guards";
 import { Live } from "@/features/ordering/live";
 import { env } from "@/lib/env";
+import { toggleOrders } from "@/features/admin/controls";
 import { rupees } from "@/lib/money";
 
 const thirtyDaysAgo = () => new Date(Date.now() - 30 * 864e5).toISOString();
@@ -90,6 +91,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
               <Link href={`${base}/settings`} className="rounded-full bg-paper px-4 py-1.5 font-bold capitalize text-brand">{s.status !== "approved" ? s.status : s.accepting_orders ? "Open for orders" : "Closed for orders"}</Link>
               {s.status === "approved" && <Link href={`/shop/${id.data}`} className="underline">View storefront</Link>}
             </p>
+            {s.status === "approved" && <form action={toggleOrders} className="mt-3"><input type="hidden" name="shop" value={id.data} /><button className="rounded-lg bg-cream px-5 py-2.5 font-bold text-brand">{s.accepting_orders ? "Stop taking orders" : "Start taking orders"}</button></form>}
           </div>
         </div>
       </header>

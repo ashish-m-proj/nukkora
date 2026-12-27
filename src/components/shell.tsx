@@ -89,7 +89,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </>
         )}
       </header>
-      <main className="mx-auto max-w-7xl px-4 pb-28 pt-4 md:px-8 md:py-8">{children}</main>
+      <main className="mx-auto max-w-7xl px-4 pb-28 pt-4 md:px-8 md:py-8">{children}{!panel && <p className="mt-10 text-center text-sm"><Link href="/help" className="underline">Help, refunds and privacy</Link></p>}</main>
       <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 z-10 flex border-t border-ink/10 bg-paper pb-[env(safe-area-inset-bottom)] md:hidden">
         {(admin ? [items[0], items[1], items[4], items[2]] : items.slice(0, shop ? 4 : 5)).map((i) => link(i, "flex flex-1 flex-col items-center gap-1 border-t-2 border-transparent py-2 text-xs font-semibold text-ink/60", "!border-brand !text-brand"))}
       </nav>

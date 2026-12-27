@@ -21,6 +21,7 @@ export default async function Page() {
             <h2 className="min-w-0 flex-1 truncate text-xl font-bold">{s.name}</h2>
             <span className={`rounded-full px-3 py-1 text-xs font-bold capitalize ${s.status === "approved" ? "bg-green-100 text-green-900" : s.status === "pending" ? "bg-amber-100 text-amber-900" : "bg-red-50 text-danger"}`}>{s.status === "pending" ? "Waiting for review" : s.status}</span>
           </div>
+          {s.status === "pending" && <p className="text-sm">Add a shopfront photo in Settings. It is needed for approval.</p>}
           {s.status === "rejected" && s.rejection_reason && <p className="text-sm text-danger">Reason: {s.rejection_reason}</p>}
           <nav aria-label={`Manage ${s.name}`} className="grid grid-cols-2 gap-2 text-center text-sm font-bold sm:grid-cols-4">
             <Link className="rounded-lg bg-brand py-2.5 text-white" href={`/merchant/${s.id}`}>Dashboard</Link>

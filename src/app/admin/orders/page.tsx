@@ -3,6 +3,9 @@ import { requireAdmin } from "@/features/auth/guards";
 import { refund } from "@/features/extras/actions";
 import { orderTime, statusText } from "@/features/ordering/status";
 import { rupees } from "@/lib/money";
+import { cancelOrder } from "@/features/admin/controls";
+import { WaitingAlert } from "@/features/admin/waiting-alert";
+import { env } from "@/lib/env";
 
 const unfinished = ["pending", "accepted", "preparing", "ready_for_pickup", "out_for_delivery", "delivered", "refund_pending"];
 const size = 25;
@@ -29,6 +32,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
   return (
     <div className="space-y-5">
       <h1 className="page-title">Orders</h1>
+      <WaitingAlert url={env.url} apiKey={env.key} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <nav aria-label="View" className="flex text-sm font-semibold">
           {[["Unfinished", false], ["All orders", true]].map(([label, value]) => (
@@ -58,6 +62,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
                 <p><span className={`inline-block rounded-md px-2 py-0.5 text-xs font-bold ${o.status === "pending" || o.status === "refund_pending" ? "bg-marigold/30" : "bg-cream"}`}>{statusText[o.status]}</span><span className="block text-xs text-ink/60">{orderTime(o.created_at)}{o.status_reason && `, ${o.status_reason}`}</span></p>
                 <p className="font-bold tabular-nums xl:text-right">{rupees(o.total)}</p>
                 <div>
+                  {["pending", "accepted", "preparing", "ready_for_pickup", "out_for_delivery"].includes(o.status) && <details><summary className="cursor-pointer font-semibold underline">Cancel order</summary>
+                    <form action={cancelOrder} className="mt-2 flex flex-col gap-2"><input type="hidden" name="order" value={o.id} />
+                      <input className="field !py-2" name="reason" required minLength={3} maxLength={300} aria-label="Reason" placeholder="Reason the customer will see" />
+                      <button className="button !py-2">Cancel this order</button></form></details>}
                   {o.status === "refund_pending" && <details><summary className="cursor-pointer font-semibold underline">Mark refunded</summary>
                     <form action={refund} className="mt-2"><input type="hidden" name="order" value={o.id} /><button className="button-quiet" name="intent" value="paid">Yes, money was returned</button></form></details>}
                   {["delivered", "completed", "cancelled"].includes(o.status) && <details><summary className="cursor-pointer font-semibold underline">Record a refund</summary>

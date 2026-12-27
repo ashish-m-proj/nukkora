@@ -25,6 +25,9 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   if (tickets.error) throw tickets.error;
   const review = await supabase.from("reviews").select("rating").eq("order_id", id.data).maybeSingle();
   if (review.error) throw review.error;
+  const history = await supabase.from("order_status_history").select("id, status, created_at").eq("order_id", id.data).order("created_at");
+  if (history.error) throw history.error;
+  const phone = (await supabase.rpc("order_shop_phone", { p_order: id.data })).data as string | null;
   const received = order.status === "delivered" || order.status === "completed";
   const shop = [order.shops].flat()[0];
 
@@ -69,6 +72,10 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       </section>
       <div className="space-y-4">
       <p className="row"><strong className="block">{order.fulfilment === "pickup" ? "Pick up from" : "Deliver to"}</strong>{order.fulfilment === "pickup" ? shop?.address_line : order.address}</p>
+      {phone && <a className="button-quiet block text-center" href={`tel:+91${phone}`}>Call the shop</a>}
+      {history.data.length > 0 && <div className="row text-sm"><strong className="block">Updates</strong>
+        <ul>{history.data.map((h) => <li key={h.id} className="flex justify-between gap-3 py-1"><span>{statusText[h.status]}</span><span>{orderTime(h.created_at)}</span></li>)}</ul>
+      </div>}
       {order.status === "pending" && <StatusForm order={id.data} stop={{ status: "cancelled", label: "Cancel order", reason: false }} />}
       {review.data && <p>You rated this order {review.data.rating} of 5.</p>}
       {received && !review.data && (

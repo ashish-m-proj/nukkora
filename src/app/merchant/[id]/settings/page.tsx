@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireUser } from "@/features/auth/guards";
 import { EditForm } from "@/features/shops/edit-form";
 import { requestChange } from "@/features/extras/actions";
+import { LocateFields } from "@/features/shops/locate-fields";
 import { PhotoForm } from "@/features/shops/photo-form";
 import { HoursForm } from "@/features/ordering/hours-form";
 import { SettingsForm } from "@/features/ordering/settings-form";
@@ -43,8 +44,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             <input type="hidden" name="shop" value={s.id} />
             <label className="label">Shop name<input className="field" name="name" defaultValue={s.name} minLength={2} maxLength={80} required /></label>
             <label className="label">Address<input className="field" name="address" defaultValue={s.address_line} minLength={5} maxLength={200} required /></label>
-            <label className="label">New latitude (only if moved)<input className="field" name="lat" type="number" step="any" /></label>
-            <label className="label">New longitude<input className="field" name="lng" type="number" step="any" /></label>
+            <LocateFields />
             <button className="button">Send for approval</button>
           </form>
         </details>

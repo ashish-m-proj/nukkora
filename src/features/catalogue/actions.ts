@@ -24,12 +24,44 @@ export async function addListing(_: ListingState, form: FormData): Promise<Listi
   const i = input.data;
   const product = await supabase.rpc("add_product", { p_shop: i.shop, p_category: i.category, p_name: i.name });
   if (product.error) return { error: "Could not add the product. Please try again." };
-  const { error } = await supabase.rpc("save_listing", {
+  const { data, error } = await supabase.rpc("save_listing", {
     p_shop: i.shop, p_product: product.data, p_unit: i.unit, p_unit_quantity: i.quantity, p_price: i.price,
   });
   if (error) return { error: "Could not add the product. Please try again." };
+  let problem: string | undefined;
+  const photo = form.get("photo");
+  if (photo instanceof File && photo.size) {
+    const upload = new FormData();
+    upload.set("shop", i.shop);
+    upload.set("listing", data as string);
+    upload.set("photo", photo);
+    if ((await uploadListingPhoto({}, upload)).error) problem = "Product added, but the photo failed. Add it under Sale, photo and stock.";
+  }
   revalidatePath(`/merchant/${i.shop}/products`);
-  return { saved: true };
+  return { saved: true, error: problem };
+}
+
+export async function addStarter(_: ListingState, form: FormData): Promise<ListingState> {
+  const ids = z.object({ shop: z.uuid(), category: z.uuid() }).safeParse(Object.fromEntries(form));
+  if (!ids.success) return { error: "Could not add the items." };
+  const items = form.getAll("item").map(String), prices = form.getAll("price").map(String);
+  const { supabase } = await requireUser();
+  let added = 0, failed = 0;
+  for (const [n, value] of items.entries()) {
+    if (!prices[n]) continue;
+    const [name, unit, quantity] = value.split("|");
+    const input = item.safeParse({ ...ids.data, name, unit, quantity, price: prices[n] });
+    if (!input.success) { failed += 1; continue; }
+    const i = input.data;
+    const product = await supabase.rpc("add_product", { p_shop: i.shop, p_category: i.category, p_name: i.name });
+    const saved = product.error ? product : await supabase.rpc("save_listing", {
+      p_shop: i.shop, p_product: product.data, p_unit: i.unit, p_unit_quantity: i.quantity, p_price: i.price,
+    });
+    if (saved.error) failed += 1; else added += 1;
+  }
+  revalidatePath(`/merchant/${ids.data.shop}/products`);
+  if (failed) return { error: `${added} added, ${failed} could not be added.` };
+  return added ? { saved: true } : { error: "Enter a price for at least one item." };
 }
 
 const change = z.object({

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { requireUser } from "@/features/auth/guards";
 import { setSale } from "@/features/extras/actions";
+import { Starter } from "@/features/catalogue/starter";
 import { AddForm } from "@/features/catalogue/add-form";
 import { ListingExtras } from "@/features/catalogue/listing-extras";
 import { ListingRow } from "@/features/catalogue/listing-row";
@@ -56,6 +57,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       )}
       </div>
       </details>
+      {shop.status !== "suspended" && categories.data.filter((c) => c.slug === shop.category).map((c) => <Starter key={c.id} shop={id.data} category={c.id} slug={c.slug} />)}
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="section-title">Your products ({rows.length})</h2>
@@ -73,9 +75,10 @@ export default async function Page({ params, searchParams }: { params: Promise<{
             <form action={setSale} className="mt-2 flex flex-wrap items-end gap-3">
               <input type="hidden" name="shop" value={id.data} /><input type="hidden" name="listing" value={l.id} />
               <label className="label">Sale price (₹)<input className="field w-28" name="price" type="number" min="0" step="0.01" required /></label>
-              <label className="label">Days (0 ends it)<input className="field w-28" name="days" type="number" min="0" max="30" defaultValue="3" required /></label>
+              <label className="label">Days<input className="field w-28" name="days" type="number" min="1" max="30" defaultValue="3" required /></label>
               <button className="button-quiet">Set sale</button>
             </form>
+            <form action={setSale} className="mt-2"><input type="hidden" name="shop" value={id.data} /><input type="hidden" name="listing" value={l.id} /><input type="hidden" name="price" value="0" /><input type="hidden" name="days" value="0" /><button className="button-quiet">End sale</button></form>
             {shop.status !== "suspended" && <ListingExtras shop={id.data} listing={l.id} photo={l.photo} stock={l.stock} />}
             </details>
           </ListingRow>

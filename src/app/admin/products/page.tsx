@@ -1,7 +1,10 @@
 import { cleanProduct } from "@/features/admin/actions";
 import { requireAdmin } from "@/features/auth/guards";
+import { removeListing } from "@/features/admin/controls";
+import { rupees } from "@/lib/money";
 
-export default async function Page() {
+export default async function Page({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+  const q = String((await searchParams).q ?? "").trim().toLowerCase();
   const { supabase } = await requireAdmin();
   const [waiting, approved] = await Promise.all([
     supabase.from("products").select("id, name, category_id, categories(name)").eq("status", "unreviewed").order("name").limit(50),
@@ -9,6 +12,11 @@ export default async function Page() {
   ]);
   if (waiting.error) throw waiting.error;
   if (approved.error) throw approved.error;
+
+  const live = await supabase.from("shop_products").select("id, price, shops(name), products(name)").is("removed_at", null).order("updated_at", { ascending: false }).limit(1000);
+  if (live.error) throw live.error;
+  const listings = live.data.map((l) => ({ id: l.id, price: l.price, name: [l.products].flat()[0]?.name ?? "Product", shop: [l.shops].flat()[0]?.name ?? "Shop" }))
+    .filter((l) => `${l.name} ${l.shop}`.toLowerCase().includes(q)).slice(0, 50);
 
   return (
     <div className="space-y-4">
@@ -31,6 +39,12 @@ export default async function Page() {
           </div>
         </form>
       ))}</div>
+      <h2 className="section-title">Live listings</h2>
+      <form className="flex gap-2"><input className="field" type="search" name="q" defaultValue={q} aria-label="Product or shop" placeholder="Product or shop" /><button className="button-quiet">Search</button></form>
+      <ul className="divide-y divide-brand/10 text-sm">{listings.map((l) => (
+        <li key={l.id} className="flex flex-wrap items-center justify-between gap-3 py-2"><span><strong>{l.name}</strong>, {l.shop}, {rupees(l.price)}</span>
+          <details><summary className="cursor-pointer font-semibold text-danger">Remove</summary><form action={removeListing}><input type="hidden" name="listing" value={l.id} /><button className="button-quiet mt-2">Remove permanently</button></form></details></li>
+      ))}</ul>
     </div>
   );
 }

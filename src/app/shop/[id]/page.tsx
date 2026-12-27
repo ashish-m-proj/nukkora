@@ -5,8 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { toggleSaved } from "@/features/social/actions";
 import { AddButton } from "@/features/cart/add-button";
 import { rupees } from "@/lib/money";
-
-const clock = () => new Date().toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" });
+import { openNow } from "@/lib/hours";
 
 export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ q?: string | string[] }> }) {
   const id = z.uuid().safeParse((await params).id);
@@ -27,7 +26,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     supabase.auth.getClaims(),
   ]);
   if (reviews.error) throw reviews.error;
-  const hours = (await supabase.from("shop_hours").select("opens, closes").eq("shop_id", id.data).maybeSingle()).data;
+  const hours = (await supabase.from("shop_hours").select("opens, closes, days").eq("shop_id", id.data).maybeSingle()).data;
   const saved = user.data
     ? !!(await supabase.from("favourites").select("shop_id").eq("shop_id", id.data).eq("user_id", user.data.claims.sub).maybeSingle()).data
     : false;
@@ -44,11 +43,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const offers = q ? [] : rows.filter((l) => l.price < l.regular);
   const basket = user.data ? (await supabase.from("cart_items").select("quantity").eq("user_id", user.data.claims.sub)).data : null;
   const inCart = basket?.reduce((t, i) => t + i.quantity, 0) ?? 0;
-  const now = clock();
-  // Closing earlier than opening means the shop stays open past midnight.
-  const open = !hours ? null : hours.opens < hours.closes
-    ? now >= hours.opens.slice(0, 5) && now < hours.closes.slice(0, 5)
-    : now >= hours.opens.slice(0, 5) || now < hours.closes.slice(0, 5);
+  const open = hours ? openNow(hours) : null;
 
   const product = (l: (typeof rows)[number]) => (
     <li key={l.id} className="flex min-w-0 flex-col gap-2">
@@ -93,7 +88,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_16rem]">
         <aside className="rounded-xl bg-cream p-5 text-sm lg:sticky lg:top-20 lg:order-2">
           <dl className="space-y-3">
-            {hours && <div><dt className="font-bold">{open ? "Within opening hours" : "Outside opening hours"}</dt><dd>{hours.opens.slice(0, 5)} to {hours.closes.slice(0, 5)}</dd></div>}
+            {hours && <div><dt className="font-bold">{open ? "Open now" : "Closed now"}</dt><dd>{hours.opens.slice(0, 5)} to {hours.closes.slice(0, 5)}</dd></div>}
             <div>
               <dt className="font-bold">{!s.accepting_orders ? "Not taking online orders" : s.delivery_enabled ? "Delivery and pickup" : "Pickup only"}</dt>
               {s.accepting_orders && s.delivery_enabled && <dd>{rupees(s.delivery_fee)} fee, within {s.delivery_radius_km} km{s.min_delivery_order > 0 && `, minimum ${rupees(s.min_delivery_order)}`}</dd>}

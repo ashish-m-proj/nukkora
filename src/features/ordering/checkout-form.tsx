@@ -74,7 +74,7 @@ export function CheckoutForm({ subtotal, delivery, fee, minimum, radius, address
       <input type="hidden" name="total" value={total} />
       <div className="space-y-3 rounded-2xl bg-brand p-5 text-paper">
       <p className="flex items-baseline justify-between gap-3"><span>Total{delivering && `, including ${rupees(fee)} delivery`}</span><strong className="font-serif text-3xl tabular-nums">{rupees(total)}</strong></p>
-      <p className="text-sm text-cream">You pay when you {delivering ? "receive the order" : "collect it"}.</p>
+      <p className="text-sm text-cream">You pay when you {delivering ? "receive the order" : "collect it"}. You can cancel until the shop accepts it.</p>
       {state.error && <p role="alert" className="rounded-lg bg-paper p-3 text-danger">{state.error}</p>}
       {delivering && !place && <p className="text-sm text-cream">Share your location to place a delivery order.</p>}
       <button className="w-full rounded-lg bg-cream px-5 py-3 font-bold text-brand disabled:opacity-60" disabled={pending || (delivering && !place)}>{pending ? "Placing order…" : "Place order"}</button>

@@ -2,6 +2,7 @@
 import { useActionState, useTransition, type FormEvent } from "react";
 import { addListing, type ListingState } from "@/features/catalogue/actions";
 import { units } from "@/features/catalogue/units";
+import { shrink } from "@/lib/shrink";
 
 type Props = { shop: string; categories: { id: string; name: string }[]; category?: string; names: string[] };
 
@@ -14,10 +15,15 @@ export function AddForm({ shop, categories, category, names }: Props) {
     }, {});
   const [, startTransition] = useTransition();
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
+    const file = data.get("photo");
+    if (file instanceof File && file.size) {
+      // An unreadable file must not block adding the product.
+      try { data.set("photo", await shrink(file), "product.jpg"); } catch { data.delete("photo"); }
+    }
     startTransition(() => action({ form, data }));
   }
 
@@ -39,6 +45,7 @@ export function AddForm({ shop, categories, category, names }: Props) {
         </select></label>
       </div>
       <label className="label">Price (₹)<input className="field" name="price" type="number" inputMode="decimal" min="0.01" max="100000" step="0.01" required /></label>
+      <label className="label">Photo (optional)<input className="field" name="photo" type="file" accept="image/*" /></label>
       {state.error && <p role="alert" className="text-danger">{state.error}</p>}
       {state.saved && <p role="status">Added.</p>}
       <button className="button" disabled={pending}>{pending ? "Adding…" : "Add product"}</button>

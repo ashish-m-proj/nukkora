@@ -32,13 +32,14 @@ export async function submitShop(_: ShopState, form: FormData): Promise<ShopStat
 }
 
 export async function reviewShop(form: FormData) {
-  const input = z.object({ shop: z.uuid(), decision: z.enum(["approve", "reject"]), reason: z.string().max(200) })
+  const input = z.object({ shop: z.uuid(), decision: z.enum(["approve", "reject"]), reason: z.string().max(200).default(""), visited: z.literal("on").optional() })
     .parse(Object.fromEntries(form));
   const { supabase } = await requireAdmin();
   const { error } = await supabase.rpc("review_shop", {
-    p_shop: input.shop, p_approve: input.decision === "approve", p_reason: input.reason,
+    p_shop: input.shop, p_approve: input.decision === "approve", p_reason: input.reason, p_visited: input.visited === "on",
   });
   // "not_pending" means it was already reviewed; refreshing the list is enough.
-  if (error && !error.message.includes("not_pending") && !error.message.includes("reason_required")) throw error;
+  if (error && !error.message.includes("not_pending") && !error.message.includes("reason_required")
+    && !error.message.includes("visit_needed") && !error.message.includes("photo_needed")) throw error;
   revalidatePath("/admin");
 }
