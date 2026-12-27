@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/features/auth/guards";
 import { units } from "@/features/catalogue/units";
+import { starterAisle } from "@/features/catalogue/aisles";
 
 export type ListingState = { error?: string; saved?: boolean };
 
@@ -57,7 +58,12 @@ export async function addStarter(_: ListingState, form: FormData): Promise<Listi
     const saved = product.error ? product : await supabase.rpc("save_listing", {
       p_shop: i.shop, p_product: product.data, p_unit: i.unit, p_unit_quantity: i.quantity, p_price: i.price,
     });
-    if (saved.error) failed += 1; else added += 1;
+    if (saved.error) failed += 1;
+    else {
+      added += 1;
+      // Grouping is a convenience, so a failure here does not undo the item.
+      if (starterAisle[i.name]) await supabase.rpc("set_aisle", { p_listing: saved.data as string, p_aisle: starterAisle[i.name] });
+    }
   }
   revalidatePath(`/merchant/${ids.data.shop}/products`);
   if (failed) return { error: `${added} added, ${failed} could not be added.` };

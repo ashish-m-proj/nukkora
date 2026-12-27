@@ -2,9 +2,11 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { addToCart, type CartState } from "@/features/cart/actions";
+import { Quantity } from "@/features/cart/quantity";
 
-export function AddButton({ listing, name }: { listing: string; name: string }) {
+export function AddButton({ listing, name, quantity = 0 }: { listing: string; name: string; quantity?: number }) {
   const [state, action, pending] = useActionState<CartState, FormData>(addToCart, {});
+  if (quantity > 0) return <Quantity listing={listing} quantity={quantity} available compact />;
   return (
     <form action={action} className="flex flex-col gap-1 text-sm">
       <input type="hidden" name="listing" value={listing} />

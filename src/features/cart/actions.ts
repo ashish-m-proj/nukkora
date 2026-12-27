@@ -19,7 +19,7 @@ export async function addToCart(_: CartState, form: FormData): Promise<CartState
   const { supabase } = await requireUser();
   const { error } = await supabase.rpc("add_to_cart", { p_listing: listing.data, p_replace: form.get("replace") === "yes" });
   if (error) return explain(error.message);
-  revalidatePath("/cart");
+  revalidatePath("/", "layout");
   return { saved: true };
 }
 
@@ -30,6 +30,6 @@ export async function setQuantity(_: CartState, form: FormData): Promise<CartSta
   const { supabase } = await requireUser();
   const { error } = await supabase.rpc("set_cart_quantity", { p_listing: input.data.listing, p_quantity: input.data.quantity });
   if (error) return explain(error.message);
-  revalidatePath("/cart");
+  revalidatePath("/", "layout");
   return { saved: true };
 }

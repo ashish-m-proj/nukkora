@@ -1,6 +1,7 @@
 import { active } from "@/components/dash";
 import { rupees } from "@/lib/money";
 import { openNow } from "@/lib/hours";
+import { CartBar } from "@/features/cart/cart-bar";
 import Link from "next/link";
 import { z } from "zod";
 import { LocationPicker } from "@/features/discovery/location-picker";
@@ -130,9 +131,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
         </Link>
       )}
 
-      <nav aria-label="Categories" className="flex gap-6 overflow-x-auto border-b border-brand/15 text-sm font-bold">
-        {([["", "All shops"], ["grocery", "Groceries and staples"], ["vegetables", "Fresh vegetables"], ["fruits", "Fruits"], ["stationery", "Stationery"]] as const).map(([c, label]) => (
-          <Link key={label} href={browse(c || undefined)} className={`shrink-0 border-b-2 py-3 ${(type ?? "") === c ? "border-brand text-brand" : "border-transparent text-ink/60"}`}>{label}</Link>
+      <nav aria-label="Categories" className="grid grid-cols-5 gap-2 text-center text-xs font-bold md:text-sm">
+        {([["", "All shops", "🏪"], ["grocery", "Grocery", "🛒"], ["vegetables", "Vegetables", "🥦"], ["fruits", "Fruits", "🍎"], ["stationery", "Stationery", "✏️"]] as const).map(([c, label, icon]) => (
+          <Link key={label} href={browse(c || undefined)} aria-current={(type ?? "") === c ? "page" : undefined} className="flex min-w-0 flex-col items-center gap-1">
+            <span aria-hidden="true" className={`grid aspect-square w-full max-w-24 place-items-center rounded-2xl text-3xl md:text-4xl ${(type ?? "") === c ? "bg-cream ring-2 ring-brand" : "bg-cream"}`}>{icon}</span>
+            <span className="w-full truncate">{label}</span>
+          </Link>
         ))}
       </nav>
 
@@ -214,6 +218,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
         <div><h2 className={h2}>Own a shop?</h2><p className="text-ink/70">List it on Nukkora and take orders from your neighbourhood.</p></div>
         <Link className="button" href="/merchant">List your shop</Link>
       </section>
+      <CartBar />
     </div>
   );
 }

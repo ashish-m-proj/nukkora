@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { requireUser } from "@/features/auth/guards";
 import { setSale } from "@/features/extras/actions";
+import { aisles } from "@/features/catalogue/aisles";
+import { saveAisle } from "@/features/catalogue/aisle-actions";
 import { Starter } from "@/features/catalogue/starter";
 import { AddForm } from "@/features/catalogue/add-form";
 import { ListingExtras } from "@/features/catalogue/listing-extras";
@@ -18,7 +20,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const shop = [member.data?.shops].flat()[0];
   if (!shop) notFound();
   const [listings, categories, products] = await Promise.all([
-    supabase.from("shop_products").select("id, product_id, unit, unit_quantity, price, is_available, in_stock, photo_path, products(name), listing_stock(quantity)")
+    supabase.from("shop_products").select("id, product_id, unit, unit_quantity, price, is_available, in_stock, photo_path, aisle, products(name), listing_stock(quantity)")
       .eq("shop_id", id.data).is("removed_at", null),
     supabase.from("categories").select("id, slug, name").order("name"),
     supabase.from("products").select("name").or(`status.eq.approved,created_by_shop.eq.${id.data}`).order("name").limit(500),
@@ -70,6 +72,9 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         {rows.length === 0 && <p>No products yet. Add your first one above.</p>}
         <ul className="grid items-start gap-3 md:grid-cols-2 2xl:grid-cols-3">{shown.map((l) => (
           <ListingRow key={l.id} shop={id.data} listing={l}>
+            <form action={saveAisle} className="mt-3 flex items-center gap-2 text-sm"><input type="hidden" name="shop" value={id.data} /><input type="hidden" name="listing" value={l.id} />
+              <select key={l.aisle} className="field !py-2" name="aisle" defaultValue={l.aisle ?? ""} aria-label={`Aisle for ${l.name}`}><option value="">No aisle</option>{(aisles[shop.category] ?? []).map((a) => <option key={a}>{a}</option>)}</select>
+              <button className="button-quiet">Set aisle</button></form>
             <details className="mt-3 border-t border-brand/10 pt-2 text-sm">
             <summary className="cursor-pointer font-semibold">Sale, photo and stock</summary>
             <form action={setSale} className="mt-2 flex flex-wrap items-end gap-3">

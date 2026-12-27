@@ -6,6 +6,7 @@ import { toggleSaved } from "@/features/social/actions";
 import { AddButton } from "@/features/cart/add-button";
 import { rupees } from "@/lib/money";
 import { openNow } from "@/lib/hours";
+import { CartBar } from "@/features/cart/cart-bar";
 
 export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ q?: string | string[] }> }) {
   const id = z.uuid().safeParse((await params).id);
@@ -15,7 +16,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const [shop, listings] = await Promise.all([
     supabase.from("shops").select("name, category, address_line, photo_path, latitude, longitude, accepting_orders, delivery_enabled, delivery_fee, min_delivery_order, delivery_radius_km")
       .eq("id", id.data).eq("status", "approved").maybeSingle(),
-    supabase.from("shop_products").select("id, unit, unit_quantity, price:price_now, regular:price, photo_path, products(name)")
+    supabase.from("shop_products").select("id, unit, unit_quantity, price:price_now, regular:price, photo_path, aisle, products(name)")
       .eq("shop_id", id.data).eq("is_available", true).eq("in_stock", true).is("removed_at", null),
   ]);
   if (shop.error) throw shop.error;
@@ -40,8 +41,9 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const asked = (await searchParams).q;
   const q = typeof asked === "string" ? asked.trim().slice(0, 60) : "";
   const shown = q ? rows.filter((l) => l.name.toLowerCase().includes(q.toLowerCase())) : rows;
+  const groups = [...new Set(shown.map((l) => l.aisle ?? "Other"))].sort((a, b) => Number(a === "Other") - Number(b === "Other") || a.localeCompare(b));
   const offers = q ? [] : rows.filter((l) => l.price < l.regular);
-  const basket = user.data ? (await supabase.from("cart_items").select("quantity").eq("user_id", user.data.claims.sub)).data : null;
+  const basket = user.data ? (await supabase.from("cart_items").select("shop_product_id, quantity").eq("user_id", user.data.claims.sub)).data : null;
   const inCart = basket?.reduce((t, i) => t + i.quantity, 0) ?? 0;
   const open = hours ? openNow(hours) : null;
 
@@ -56,18 +58,13 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         <p className="text-sm text-ink/60">{l.unit_quantity} {l.unit}</p>
       </div>
       <p className="font-serif text-xl font-bold text-brand">{rupees(l.price)} {l.price < l.regular && <s className="font-sans text-sm font-normal text-ink/50">{rupees(l.regular)}</s>}</p>
-      {s.accepting_orders && <AddButton listing={l.id} name={l.name} />}
+      {s.accepting_orders && <AddButton listing={l.id} name={l.name} quantity={basket?.find((i) => i.shop_product_id === l.id)?.quantity} />}
     </li>
   );
   const grid = "mt-4 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3";
 
   return (
     <div className="space-y-8">
-      {inCart > 0 && (
-        <div className="fixed inset-x-0 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-10 border-t border-brand/15 bg-paper p-3 md:bottom-0 lg:hidden">
-          <Link href="/cart" className="button flex justify-between gap-3"><span>View cart</span><span>{inCart} {inCart === 1 ? "item" : "items"}</span></Link>
-        </div>
-      )}
       <Link className="inline-block text-sm font-semibold underline" href="/">All shops</Link>
       <header className="grid overflow-hidden rounded-2xl bg-brand text-paper md:grid-cols-[3fr_2fr]">
         {s.photo_path ? (
@@ -115,7 +112,15 @@ export default async function Page({ params, searchParams }: { params: Promise<{
             </div>
             {rows.length === 0 && <p className="mt-4">This shop has not listed any products yet.</p>}
             {rows.length > 0 && shown.length === 0 && <p className="mt-4">Nothing matches “{q}”. <Link className="underline" href={`/shop/${id.data}`}>Show all products</Link></p>}
-            <ul className={grid}>{shown.map(product)}</ul>
+            {groups.length > 1 && <nav aria-label="Aisles" className="sticky top-14 z-[5] flex gap-2 overflow-x-auto bg-paper py-3 text-sm font-semibold">
+              {groups.map((g, n) => <a key={g} href={`#aisle-${n}`} className="shrink-0 rounded-full border border-brand/25 px-4 py-2">{g}</a>)}
+            </nav>}
+            {groups.map((g, n) => (
+              <div key={g} id={`aisle-${n}`} className="scroll-mt-32">
+                {groups.length > 1 && <h3 className="mt-6 text-lg font-bold text-brand">{g}</h3>}
+                <ul className={grid}>{shown.filter((l) => (l.aisle ?? "Other") === g).map(product)}</ul>
+              </div>
+            ))}
           </section>
           {reviews.data.some((r) => r.comment) && (
             <section>
@@ -125,6 +130,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           )}
         </div>
       </div>
+      <CartBar />
     </div>
   );
 }
