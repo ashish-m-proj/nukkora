@@ -11,9 +11,10 @@ export default async function Page() {
   if (error) throw error;
 
   return (
-    <div className="mx-auto max-w-2xl space-y-4">
+    <div className="mx-auto max-w-4xl space-y-4">
       <h1 className="page-title">Open complaints</h1>
-      {data.length === 0 && <p>No open complaints.</p>}
+      <p className="text-sm text-ink/70">{data.length} waiting, oldest first.</p>
+      {data.length === 0 && <p className="rounded-xl bg-cream p-8 text-center">No open complaints. Everything is answered.</p>}
       {data.map((t) => {
         const order = [t.orders].flat()[0];
         const shop = [order?.shops].flat()[0];
@@ -22,7 +23,7 @@ export default async function Page() {
           <section key={t.id} className="space-y-2 row">
             <h2 className="font-bold">{shop?.name} · {statusText[order?.status ?? ""]} · {rupees(order?.total ?? 0)}</h2>
             <p>{orderTime(t.created_at)} · {order?.customer_name}: <a className="underline" href={`tel:+91${order?.phone}`}>{order?.phone}</a> · Shop: <a className="underline" href={`tel:${phone}`}>{phone}</a></p>
-            <p className="whitespace-pre-wrap">{t.message}</p>
+            <p className="whitespace-pre-wrap rounded-lg bg-cream p-3">{t.message}</p>
             <ReplyForm ticket={t.id} />
           </section>
         );

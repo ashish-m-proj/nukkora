@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { requireUser } from "@/features/auth/guards";
@@ -31,12 +30,10 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   return (
     <div className="mx-auto max-w-4xl space-y-4 form-cards [&>details]:card [&>details]:p-5">
       <h1 className="page-title">{s.name}</h1>
-      <Link className="button inline-block" href={`/merchant/${s.id}/products`}>Manage products</Link>
-      <Link className="button ml-3 inline-block" href={`/merchant/${s.id}/orders`}>Orders</Link>
       {s.status === "rejected" && <p>Rejected: {s.rejection_reason}. Fix it and save to send it for review again.</p>}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {photo && <img src={photo} alt={`Front of ${s.name}`} className="h-56 w-full rounded-xl object-cover" />}
-      {s.status === "approved" && <SettingsForm shop={s} />}
+      {s.status === "approved" ? <SettingsForm shop={s} /> : <p>Order settings open once your shop is approved.</p>}
       <HoursForm shop={s.id} hours={(await supabase.from("shop_hours").select("opens, closes, days").eq("shop_id", s.id).maybeSingle()).data} />
       <PhotoForm shop={s.id} />
       {s.status === "approved" && (

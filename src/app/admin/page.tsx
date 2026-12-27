@@ -101,11 +101,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
           <h2 className="font-sans text-sm text-cream">Gross merchandise value {ranges[range][2]}</h2>
           <p className="font-serif text-5xl font-bold tabular-nums">{rupees(now.value)}</p>
           <p className="mt-1 text-sm text-cream">{before.value ? `${change(now.value, before.value)} against ${ranges[range][3]} (${rupees(before.value)}).` : `No completed sales ${ranges[range][3]} to compare with.`} {now.orders} orders, {before.orders} before.</p>
-          <ol className="mt-6 flex h-48 items-end gap-1.5 border-b border-white/25">
+          <ol className="mt-6 flex h-56 items-end gap-1.5 border-b border-white/25 bg-[repeating-linear-gradient(to_top,transparent_0,transparent_calc(25%-1px),rgb(255_255_255/0.12)_25%)]">
             {series.map((x, i) => (
-              <li key={x.k} title={`${short(x.k, { day: "numeric", month: "short" })}: ${rupees(x.value)}, ${x.orders} orders`} className="flex h-full flex-1 items-end">
+              <li key={x.k} title={`${short(x.k, { day: "numeric", month: "short" })}: ${rupees(x.value)}, ${x.orders} orders`} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end">
+                <span aria-hidden="true" className="hidden text-[11px] text-cream lg:block">{x.value ? Math.round(x.value).toLocaleString("en-IN", { notation: "compact" }) : ""}</span>
                 <span className="sr-only">{x.k}: {rupees(x.value)}</span>
-                <span className={`w-full rounded-t-sm ${i === series.length - 1 ? "bg-marigold" : "bg-cream/45"}`} style={{ height: `${(x.value / max) * 100}%`, minHeight: 2 }} />
+                <span className={`w-full rounded-t-sm ${i === series.length - 1 ? "bg-marigold" : "bg-cream/45"}`} style={{ height: `${(x.value / max) * 88}%`, minHeight: 2 }} />
               </li>
             ))}
           </ol>

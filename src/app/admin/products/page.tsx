@@ -11,11 +11,11 @@ export default async function Page() {
   if (approved.error) throw approved.error;
 
   return (
-    <div className="mx-auto max-w-2xl space-y-4">
+    <div className="space-y-4">
       <h1 className="page-title">Products to review</h1>
       <p>Approve one correct name first, then merge its duplicates into it. Merging cannot be undone here.</p>
       {waiting.data.length === 0 && <p>Nothing to review.</p>}
-      {waiting.data.map((p) => (
+      <div className="grid items-start gap-3 lg:grid-cols-2">{waiting.data.map((p) => (
         <form key={p.id} action={cleanProduct} className="space-y-2 row">
           <input type="hidden" name="product" value={p.id} />
           <label className="label">{[p.categories].flat()[0]?.name}
@@ -30,7 +30,7 @@ export default async function Page() {
             <button className="button-quiet" name="intent" value="merge">Merge</button>
           </div>
         </form>
-      ))}
+      ))}</div>
     </div>
   );
 }

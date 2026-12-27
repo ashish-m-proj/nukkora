@@ -9,7 +9,7 @@ export default async function Page() {
   const shops = data.flatMap((row) => row.shops);
   return (
     <div className="mx-auto max-w-3xl space-y-5">
-      <header className="rounded-xl bg-gradient-to-r from-brand to-leaf p-6 text-paper">
+      <header className="rounded-2xl bg-brand p-6 text-paper md:p-8">
         <h1 className="page-title !border-white/25 !text-paper">Your shops</h1>
         <p className="mt-1 text-cream">Manage orders, products and shop details.</p>
       </header>

@@ -13,7 +13,7 @@ import { rupees } from "@/lib/money";
 const stages = [
   ["New", ["pending"]],
   ["Preparing", ["accepted", "preparing"]],
-  ["Handover and payment", ["ready_for_pickup", "out_for_delivery", "delivered"]],
+  ["Ready", ["ready_for_pickup", "out_for_delivery", "delivered"]],
 ] as const;
 const done = ["completed", "rejected", "cancelled", "refunded"];
 const columns = "id, status, status_reason, fulfilment, payment_method, total, customer_name, phone, address, latitude, longitude, note, created_at, order_items(id, product_name, unit, unit_quantity, quantity)";
@@ -28,7 +28,13 @@ function nextStep(status: string, fulfilment: string) {
   if (status === "delivered") return { status: "completed", label: "Payment received" };
 }
 
-export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+const ago = (d: string) => {
+  const m = Math.max(0, Math.round((Date.now() - new Date(d).getTime()) / 60000));
+  return m < 60 ? `${m} min ago` : m < 1440 ? `${Math.floor(m / 60)} h ago` : `${Math.floor(m / 1440)} d ago`;
+};
+
+export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ stage?: string }> }) {
+  const stage = (await searchParams).stage ?? "";
   const id = z.uuid().safeParse((await params).id);
   if (!id.success) notFound();
   const { supabase, userId } = await requireUser();
@@ -63,21 +69,27 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           <EnableAlerts publicKey={process.env.VAPID_PUBLIC_KEY} />
         </div>
       </header>
-      <div className="grid items-start gap-5 lg:grid-cols-3">
-        {stages.map(([title, statuses]) => {
+      <nav aria-label="Order stage" className="flex gap-2 overflow-x-auto text-sm font-bold">
+        {["", ...stages.map(([t]) => t), "Completed"].map((t) => {
+          const count = t === "Completed" ? null : open.data.filter((o) => (stages.find(([x]) => x === t)?.[1] as readonly string[] | undefined)?.includes(o.status) ?? stages.some(([, x]) => (x as readonly string[]).includes(o.status))).length;
+          return <Link key={t} href={t ? `?stage=${t}` : "?"} aria-current={stage === t ? "page" : undefined} className={`flex min-h-11 shrink-0 items-center gap-2 rounded-lg border border-brand/20 px-4 ${stage === t ? "bg-brand text-paper" : "bg-paper"}`}>{t || "All active"}{count !== null && <span className="rounded-full bg-marigold/40 px-2">{count}</span>}</Link>;
+        })}
+      </nav>
+      {stage !== "Completed" && <div className={`grid items-start gap-5 ${stage ? "" : "lg:grid-cols-3"}`}>
+        {stages.filter(([t]) => !stage || t === stage).map(([title, statuses]) => {
           const list = open.data.filter((o) => (statuses as readonly string[]).includes(o.status));
           return (
             <section key={title} className="space-y-3">
               <h2 className="flex items-baseline justify-between border-b-2 border-brand pb-2 text-xl font-bold text-brand">{title}<span className="text-3xl tabular-nums">{list.length}</span></h2>
               {list.length === 0 && <p className="text-sm text-ink/60">No orders at this stage.</p>}
-              <ul className="space-y-3">
+              <ul className={`grid items-start gap-3 ${stage ? "md:grid-cols-2 xl:grid-cols-3" : ""}`}>
                 {list.map((o) => (
                   <li key={o.id} className={`space-y-3 rounded-xl border p-4 ${o.status === "pending" ? "border-marigold bg-cream" : "border-brand/15 bg-paper"}`}>
                     <div className="flex justify-between gap-3">
                       <div className="min-w-0">
                         <p className="truncate font-serif text-lg font-bold">{o.customer_name}</p>
                         <p className="text-sm font-semibold">{o.fulfilment === "pickup" ? "Pickup" : "Delivery"}, {statusText[o.status]}</p>
-                        <p className="text-xs text-ink/60">{orderTime(o.created_at)}</p>
+                        <p className="text-xs text-ink/60">{ago(o.created_at)}, {orderTime(o.created_at)}</p>
                       </div>
                       <p className="text-right"><strong className="block font-serif text-2xl text-brand">{rupees(o.total)}</strong><span className="text-xs">{o.payment_method === "upi" ? "UPI" : "Cash"}</span></p>
                     </div>
@@ -96,7 +108,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             </section>
           );
         })}
-      </div>
+      </div>}
       {open.data.some((o) => !stages.some(([, x]) => (x as readonly string[]).includes(o.status))) && (
         <section>
           <h2 className="section-title">Refunds pending</h2>
@@ -105,8 +117,8 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           ))}</ul>
         </section>
       )}
-      <section>
-        <h2 className="section-title">Recent history</h2>
+      {(!stage || stage === "Completed") && <section>
+        <h2 className="section-title">Completed and closed</h2>
         {past.data.length === 0 && <p>Finished orders will appear here.</p>}
         <ul className="mt-2 divide-y divide-brand/15 text-sm">
           {past.data.map((o) => (
@@ -116,7 +128,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             </li>
           ))}
         </ul>
-      </section>
+      </section>}
     </div>
   );
 }

@@ -7,7 +7,7 @@ import { AddForm } from "@/features/catalogue/add-form";
 import { ListingExtras } from "@/features/catalogue/listing-extras";
 import { ListingRow } from "@/features/catalogue/listing-row";
 
-export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ q?: string; show?: string }> }) {
   const id = z.uuid().safeParse((await params).id);
   if (!id.success) notFound();
   const { supabase, userId } = await requireUser();
@@ -17,7 +17,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const shop = [member.data?.shops].flat()[0];
   if (!shop) notFound();
   const [listings, categories, products] = await Promise.all([
-    supabase.from("shop_products").select("id, product_id, unit, unit_quantity, price, is_available, photo_path, products(name), listing_stock(quantity)")
+    supabase.from("shop_products").select("id, product_id, unit, unit_quantity, price, is_available, in_stock, photo_path, products(name), listing_stock(quantity)")
       .eq("shop_id", id.data).is("removed_at", null),
     supabase.from("categories").select("id, slug, name").order("name"),
     supabase.from("products").select("name").or(`status.eq.approved,created_by_shop.eq.${id.data}`).order("name").limit(500),
@@ -34,6 +34,12 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     }))
     .sort((a, b) => a.name.localeCompare(b.name) || a.unit_quantity - b.unit_quantity);
 
+  const asked = await searchParams;
+  const q = String(asked.q ?? "").trim().toLowerCase();
+  const show = asked.show ?? "";
+  const low = (r: (typeof rows)[number]) => !r.in_stock || (r.stock !== null && r.stock <= 5);
+  const shown = rows.filter((r) => r.name.toLowerCase().includes(q) && (show !== "low" || low(r)) && (show !== "hidden" || !r.is_available));
+
   return (
     <div className="space-y-5">
       <div className="space-y-2">
@@ -41,17 +47,26 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         <h1 className="page-title">Products</h1>
         {shop.status !== "approved" && <p>Customers will see these only after your shop is approved.</p>}
       </div>
-      <div className="grid items-start gap-4 lg:grid-cols-[1fr_2fr]">
-      <div className="card p-4">
+      <details className="card p-4" open={rows.length === 0}>
+      <summary className="cursor-pointer font-bold text-brand">Add a product</summary>
+      <div className="mt-4 max-w-xl">
       {shop.status === "suspended" ? <p>This shop is suspended, so products cannot be changed.</p> : (
         <AddForm shop={id.data} categories={categories.data} names={[...new Set(products.data.map((p) => p.name))]}
           category={categories.data.find((c) => c.slug === shop.category)?.id} />
       )}
       </div>
+      </details>
       <section className="space-y-3">
-        <h2 className="section-title">Your list ({rows.length})</h2>
-        {rows.length === 0 && <p>No products yet. Add your first one with the form.</p>}
-        <ul className="grid gap-3 xl:grid-cols-2">{rows.map((l) => (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="section-title">Your products ({rows.length})</h2>
+          <form role="search" className="flex gap-2"><input className="field !py-2 text-sm" type="search" name="q" defaultValue={q} aria-label="Search your products" placeholder="Search your products" /><button className="button-quiet">Search</button></form>
+        </div>
+        <nav aria-label="Stock filter" className="flex gap-2 text-sm font-bold">
+          {([["", `All ${rows.length}`], ["low", `Low stock ${rows.filter(low).length}`], ["hidden", `Hidden ${rows.filter((r) => !r.is_available).length}`]] as const).map(([v, label]) => <Link key={label} href={v ? `?show=${v}` : "?"} className={`flex min-h-11 items-center rounded-lg border border-brand/20 px-3 ${show === v ? "bg-brand text-paper" : "bg-paper"}`}>{label}</Link>)}
+        </nav>
+        {rows.length > 0 && shown.length === 0 && <p>No products match this view.</p>}
+        {rows.length === 0 && <p>No products yet. Add your first one above.</p>}
+        <ul className="grid items-start gap-3 md:grid-cols-2 2xl:grid-cols-3">{shown.map((l) => (
           <ListingRow key={l.id} shop={id.data} listing={l}>
             <details className="mt-3 border-t border-brand/10 pt-2 text-sm">
             <summary className="cursor-pointer font-semibold">Sale, photo and stock</summary>
@@ -66,7 +81,6 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           </ListingRow>
         ))}</ul>
       </section>
-      </div>
     </div>
   );
 }

@@ -98,13 +98,13 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
   const h2 = "text-2xl font-bold text-brand";
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-5 md:space-y-7">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-4xl font-bold text-brand">{greeting()}{first ? `, ${first}` : ""}</h1>
-          <p className="text-ink/70">See what your neighbourhood shops have today.</p>
+          <h1 className="text-2xl font-bold text-brand md:text-3xl">{greeting()}{first ? `, ${first}` : ""}</h1>
+          <p className="hidden text-ink/70 md:block">See what your neighbourhood shops have today.</p>
         </div>
-        <nav aria-label="Your shortcuts" className="flex gap-5 text-sm font-semibold text-brand">
+        <nav aria-label="Your shortcuts" className="hidden gap-5 md:flex text-sm font-semibold text-brand">
           {user ? <><Link href="/cart" className="underline">Cart ({cartCount})</Link><Link href="/saved" className="underline">Saved ({savedShops.length})</Link><Link href="/account" className="underline">Profile</Link></>
             : <Link href="/login" className="underline">Sign in to track orders</Link>}
         </nav>
@@ -127,6 +127,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
         </Link>
       )}
 
+      <nav aria-label="Categories" className="flex gap-6 overflow-x-auto border-b border-brand/15 text-sm font-bold">
+        {([["", "All shops"], ["grocery", "Groceries and staples"], ["vegetables", "Fresh vegetables"], ["fruits", "Fruits"], ["stationery", "Stationery"]] as const).map(([c, label]) => (
+          <Link key={label} href={browse(c || undefined)} className={`shrink-0 border-b-2 py-3 ${(type ?? "") === c ? "border-brand text-brand" : "border-transparent text-ink/60"}`}>{label}</Link>
+        ))}
+      </nav>
+
       {searching ? (
         <section className="space-y-3">
           <h2 className={h2}>Products matching “{q}”{near && " within 5 km"}</h2>
@@ -134,27 +140,15 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
         </section>
       ) : (
         <>
-          {featured && (
-            <Link href={`/shop/${featured.id}`} className="group grid overflow-hidden rounded-2xl bg-brand text-paper md:grid-cols-[2fr_3fr]">
-              <span className="order-2 flex flex-col justify-end p-6 md:order-1 md:p-8">
-                <span className="text-sm text-cream">Featured local shop</span>
-                <span className="font-serif text-3xl font-bold md:text-4xl">{featured.name}</span>
-                <span className="mt-1 capitalize text-cream">{featured.category} in {about(featured)}</span>
-                <span className="mt-5 self-start rounded-lg bg-cream px-5 py-3 font-bold text-brand">Visit shop</span>
-              </span>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={shopPhoto(featured) ?? "/art/hero.jpg"} alt="" className="order-1 h-52 w-full object-cover md:order-2 md:h-80" />
-            </Link>
-          )}
-          <nav aria-label="Collections" className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            {([["grocery", "Kitchen staples", "grocery"], ["vegetables", "Fresh vegetables", "vegetables"], ["fruits", "Seasonal fruits", "hero"], ["stationery", "Study and desk", null]] as const).map(([c, label, art]) => (
-              <Link key={c} href={browse(c)} aria-current={type === c ? "page" : undefined} className="relative flex h-28 items-end overflow-hidden rounded-xl bg-leaf p-3 font-bold text-white aria-[current=page]:ring-4 aria-[current=page]:ring-marigold">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                {art && <img src={`/art/${art}.jpg`} alt="" className="absolute inset-0 h-full w-full object-cover brightness-50" />}
-                <span className="relative font-serif text-lg">{label}</span>
-              </Link>
-            ))}
-          </nav>
+          <div className="relative overflow-hidden rounded-2xl bg-cream">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/art/hero.jpg" alt="" className="h-40 w-full object-cover md:absolute md:inset-y-0 md:right-0 md:h-full md:w-3/5" />
+            <div className="relative p-6 md:w-1/2 md:bg-gradient-to-r md:from-cream md:from-80% md:to-transparent md:py-12 md:pl-10">
+              <p className="font-serif text-3xl font-bold text-brand md:text-4xl">Shop local. Grow together.</p>
+              <p className="mt-2">Fresh staples and daily needs from your neighbourhood stores.</p>
+              {featured && <Link href={`/shop/${featured.id}`} className="button mt-4 inline-block">Visit {featured.name}</Link>}
+            </div>
+          </div>
           {real.length > 0 && (
             <section>
               <h2 className={h2}>Offers near you</h2>
@@ -171,7 +165,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
             {type && <Link href={browse()} className="text-sm font-semibold underline">Show all</Link>}
           </div>
           {list.length === 0 && <p className="mt-2">{near ? "No shops near you yet. Try choosing a neighbourhood." : "No shops here yet."}</p>}
-          <ul className="mt-3 grid gap-x-4 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="mt-3 grid gap-x-4 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
             {list.map((s) => {
               const photo = shopPhoto(s);
               return (

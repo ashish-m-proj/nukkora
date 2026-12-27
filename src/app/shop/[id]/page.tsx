@@ -68,6 +68,11 @@ export default async function Page({ params, searchParams }: { params: Promise<{
 
   return (
     <div className="space-y-8">
+      {inCart > 0 && (
+        <div className="fixed inset-x-0 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-10 border-t border-brand/15 bg-paper p-3 md:bottom-0 lg:hidden">
+          <Link href="/cart" className="button flex justify-between gap-3"><span>View cart</span><span>{inCart} {inCart === 1 ? "item" : "items"}</span></Link>
+        </div>
+      )}
       <Link className="inline-block text-sm font-semibold underline" href="/">All shops</Link>
       <header className="grid overflow-hidden rounded-2xl bg-brand text-paper md:grid-cols-[3fr_2fr]">
         {s.photo_path ? (

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { active, byDay, lastWeek } from "@/components/dash";
+import { inr, Stats } from "@/components/ui";
 import { requireUser } from "@/features/auth/guards";
 import { Live } from "@/features/ordering/live";
 import { env } from "@/lib/env";
@@ -28,7 +29,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     supabase.from("shops").select("name, category, address_line, photo_path, status, accepting_orders").eq("id", id.data).single(),
     supabase.from("orders").select("user_id, customer_name, total, status, created_at").eq("shop_id", id.data).gte("created_at", since).order("created_at", { ascending: false }).limit(1000),
     supabase.from("orders").select("id, customer_name, total, status").eq("shop_id", id.data).in("status", active).order("created_at").limit(200),
-    supabase.from("shop_products").select("id, price, in_stock, is_available, photo_path, products(name)").eq("shop_id", id.data).is("removed_at", null).order("in_stock").limit(1000),
+    supabase.from("shop_products").select("id, price, in_stock, is_available, photo_path, products(name), listing_stock(quantity)").eq("shop_id", id.data).is("removed_at", null).order("in_stock").limit(1000),
     supabase.from("promotions").select("shop_product_id, sale_price, ends_at, shop_products!inner(shop_id)").eq("shop_products.shop_id", id.data),
     supabase.from("order_items").select("product_name, quantity, line_total, orders!inner(shop_id, status, created_at)").eq("orders.shop_id", id.data).eq("orders.status", "completed").gte("orders.created_at", since).limit(1000),
     supabase.from("reviews").select("rating").eq("shop_id", id.data).limit(1000),
@@ -65,7 +66,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const out = items.filter((l) => !l.in_stock).length;
   const noPhoto = items.filter((l) => !l.photo_path).length;
   const todo = [
-    out ? [`${out} out of stock. Restock or hide them.`, `${base}/products`] : null,
+    out ? [`${out} out of stock. Restock or hide them.`, `${base}/products?show=low`] : null,
     noPhoto ? [`${noPhoto} without a photo. Add pictures.`, `${base}/products`] : null,
     !s.photo_path ? ["Add a photo of your shopfront.", `${base}/settings`] : null,
     s.status === "approved" && !s.accepting_orders ? ["You are not accepting orders.", `${base}/settings`] : null,
@@ -74,7 +75,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const more = "text-sm font-semibold text-leaf underline";
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-5">
       <Live url={env.url} apiKey={env.key} filter={`shop_id=eq.${id.data}`} />
       <header className="grid overflow-hidden rounded-2xl bg-brand text-paper sm:grid-cols-[14rem_1fr]">
         {s.photo_path ? (
@@ -90,14 +91,15 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
               {s.status === "approved" && <Link href={`/shop/${id.data}`} className="underline">View storefront</Link>}
             </p>
           </div>
-          <div className="sm:text-right">
-            <p className="text-sm text-cream">Today’s sales</p>
-            <p className="font-serif text-5xl font-bold tabular-nums">{rupees(sum(doneToday))}</p>
-            <p className="text-sm text-cream">{rupees(sum(done))} in the last 30 days</p>
-          </div>
         </div>
       </header>
 
+      {queue.data!.some((o) => o.status === "pending") && (
+        <Link href={`${base}/orders?stage=New`} className="flex min-h-14 items-center justify-between gap-3 rounded-xl border-2 border-marigold bg-cream p-4 font-bold">
+          <span>{queue.data!.filter((o) => o.status === "pending").length} new order(s) waiting for you</span><span className="button !py-2">Respond</span>
+        </Link>
+      )}
+      <Stats items={[["Today’s sales", inr(sum(doneToday)), `${doneToday.length} completed`], ["This month", inr(sum(done.filter((o) => day(o.created_at).slice(0, 7) === week.today.slice(0, 7)))), "Completed orders"], ["Active orders", queue.data!.length], ["Completed, 30 days", done.length], ["Low stock", items.filter((l) => { const n = [l.listing_stock].flat()[0]?.quantity; return !l.in_stock || (n != null && n <= 5); }).length, "5 or fewer, or out"], ["Rating", rating]]} />
       <section aria-label="Order counter">
         <div className="mb-3 flex items-baseline justify-between"><h2 className={h2}>Order counter</h2><Link href={`${base}/orders`} className={more}>Manage orders</Link></div>
         <div className="grid gap-px overflow-hidden rounded-xl border border-brand/15 bg-brand/15 md:grid-cols-3">

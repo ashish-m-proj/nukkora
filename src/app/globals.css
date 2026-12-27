@@ -2,7 +2,7 @@
 @theme {
   --color-brand: #143524;
   --color-leaf: #4f7559;
-  --color-marigold: #e8a93b;
+  --color-marigold: #d6a64a;
   --color-ink: #17231b;
   --color-surface: #f8f6f0;
   --color-paper: #fffefb;
@@ -25,3 +25,21 @@
 @utility section-title { @apply text-2xl font-bold text-brand; }
 @utility row { @apply rounded-xl border border-brand/15 bg-paper p-4; }
 @utility button-quiet { @apply rounded-lg border border-brand/30 px-4 py-2 text-sm font-bold text-brand hover:bg-cream; }
+@media (max-width: 1023px), (pointer: coarse) {
+  main :is(button, summary, select, input:not([type="checkbox"], [type="radio"], [type="hidden"]), a.button, a.button-quiet) { min-height: 2.75rem; }
+  main summary { padding-block: 0.6rem; }
+}
+@media (max-height: 500px) {
+  aside nav a { padding-block: 0.3rem; }
+  aside, aside nav { gap: 0.25rem; }
+}
+
+/* Phones held sideways: give the height back to content. */
+@media (max-height: 500px) {
+  main { padding-block: 0.75rem 5rem; }
+  header.sticky { padding-block: 0.25rem; }
+  .page-title { font-size: 1.5rem; padding-bottom: 0.25rem; }
+  main img[alt^="Front of"] { height: 10rem !important; min-height: 0 !important; }
+  main div:has(> div > img[src="/art/hero.jpg"]) { min-height: 0; }
+  main ol.items-end { height: 7rem; }
+}
